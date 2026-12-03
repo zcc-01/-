@@ -69,13 +69,26 @@
 ### 方式一：GitHub Codespaces（推荐）
 
 1. 仓库页 → `Code` → `Codespaces` → `Create codespace on main`
-2. 容器建好后自动装依赖，执行：
+2. 容器建好后自动装依赖（`postCreateCommand`），在终端执行：
 
 ```bash
-bash scripts/bootstrap.sh
+bash scripts/dev.sh          # 建库 + 起服务，约 5 秒
 ```
 
-3. 打开 `http://127.0.0.1:8000`，接口文档在 `/docs`。
+3. 服务起来后，底部「端口」面板里 `8000` 会自动打开浏览器；也可以点该端口的 🌐 图标。
+
+> 首次启动若页面显示 **HTTP ERROR 401**，见下方「Codespaces 常见问题」。
+
+#### Codespaces 常见问题
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `HTTP ERROR 401` | 端口可见性是 **Private**，浏览器没有 codespace 的鉴权 Cookie | 端口面板里右键 `8000` → **Port Visibility** → **Public**；本仓库的 `devcontainer.json` 已声明 `"visibility": "public"`，但**改动后需要 Rebuild Container 才生效** |
+| `HTTP ERROR 502` / 一直转圈 | 服务没起，或监听在 `127.0.0.1`（容器内网）而不是 `0.0.0.0` | 用 `scripts/dev.sh`（已固定 `--host 0.0.0.0`）；先在容器终端 `curl -I localhost:8000` 确认服务活着 |
+| 端口列表里没有 8000 | 应用没启动过 | 先跑 `bash scripts/dev.sh`，再回看端口面板 |
+| 401 但端口已是 Public | 浏览器登录的 GitHub 账号不是这个 codespace 的所有者 | 用创建该 codespace 的账号登录，或直接分享给协作者（协作者需 fork 后自己开 codespace） |
+
+端口没生效时，也可用命令面板执行 **Codespaces: Open Port in Browser**（`Ctrl+Shift+P`），由 VS Code 带上鉴权票据打开。
 
 ### 方式二：本地 · Windows 双击即用（最简单）
 

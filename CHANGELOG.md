@@ -4,6 +4,30 @@
 
 ---
 
+## v0.3.1 · 2026-12-03
+
+修复 GitHub Codespaces 里打不开站点的问题（浏览器报 **HTTP ERROR 401**）。
+
+### 修复
+
+- `.devcontainer/devcontainer.json`：为转发端口 `8000` 补上 `"visibility": "public"`。
+  Codespaces 默认按 Private 处理转发端口，直接用浏览器访问
+  `https://<codespace>-8000.app.github.dev` 会因缺少鉴权 Cookie 返回 401。
+- 端口属性由 `onAutoForward: "notify"` 改为 `"openBrowser"`，服务就绪后自动拉起浏览器。
+- `postAttachCommand` 挂 `scripts/dev.sh --prepare`，每次连接容器自动把数据库建好。
+
+### 新增
+
+- `scripts/dev.sh`：Codespaces 专用启动脚本，只做「建库 → 起服务」，
+  固定 `--host 0.0.0.0`（监听 127.0.0.1 时端口转发同样不可用），
+  端口已占用时给出提示而非抛栈。
+- README 增加「Codespaces 常见问题」表：401 / 502 / 端口列表为空 / 账号不匹配四种现象与处理方式。
+
+> 注意：`devcontainer.json` 的 `portsAttributes` 只在**容器创建或 Rebuild** 时生效。
+> 已经开着的 codespace 需在端口面板里手动把 8000 设为 Public，或 Rebuild Container。
+
+---
+
 ## v0.3.0 · 2026-12-03
 
 本轮参考演示视频对系统做「视觉与身份入口」改造：**业务链路与溯源能力一行未动**，

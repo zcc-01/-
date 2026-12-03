@@ -25,8 +25,17 @@
   },
   "forwardPorts": [8000],
   "portsAttributes": {
-    "8000": { "label": "FastAPI", "onAutoForward": "notify" }
+    "8000": {
+      "label": "agri-trace (FastAPI)",
+      "protocol": "http",
+      "onAutoForward": "openBrowser",
+      "visibility": "public"
+    }
   },
   "postCreateCommand": "bash scripts/bootstrap.sh --install-only",
-  "remoteUser": "vscode"
+  "postAttachCommand": "bash scripts/dev.sh --prepare || true",
+  "remoteUser": "vscode",
+  "hostRequirements": {
+    "cpus": 2
+  }
 }
