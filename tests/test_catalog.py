@@ -296,7 +296,7 @@ def test_console_catalog_page_requires_login_and_renders(client, seed, db):
 
     login = client.post(
         "/login",
-        data={"username": "operator01", "password": "Passw0rd!", "next": "/console/catalog"},
+        data={"username": "admin01", "password": "Passw0rd!", "next": "/console/catalog"},
         follow_redirects=False,
     )
     assert login.status_code == 303
@@ -310,7 +310,7 @@ def test_console_catalog_page_requires_login_and_renders(client, seed, db):
 def test_console_category_create_via_form(client, seed, db):
     login = client.post(
         "/login",
-        data={"username": "operator01", "password": "Passw0rd!", "next": "/console/catalog"},
+        data={"username": "admin01", "password": "Passw0rd!", "next": "/console/catalog"},
         follow_redirects=False,
     )
     assert login.status_code == 303

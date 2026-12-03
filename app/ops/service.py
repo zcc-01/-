@@ -186,7 +186,7 @@ class CertService:
         size: int = 20,
     ) -> dict[str, Any]:
         conds = []
-        if user.role == Role.FARMER:
+        if user.role == Role.MERCHANT:
             conds.append(CertApplication.applicant_id == user.user_id)
         if status:
             conds.append(CertApplication.status == status)
@@ -210,7 +210,7 @@ class CertService:
         app = db.get(CertApplication, app_id)
         if app is None:
             raise NotFound("认证申请不存在")
-        if user.role == Role.FARMER and app.applicant_id != user.user_id:
+        if user.role == Role.MERCHANT and app.applicant_id != user.user_id:
             raise Forbidden("无权查看他人申请")
 
         data = cert_out(app)
@@ -356,7 +356,7 @@ class DashboardService:
 
         scope = "platform"
         farm_ids: list[str] | None = None
-        if user.role == Role.FARMER:
+        if user.role == Role.MERCHANT:
             scope = "farm"
             farm_ids = list(
                 db.scalars(select(Farm.farm_id).where(Farm.owner_id == user.user_id)).all()

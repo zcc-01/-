@@ -85,7 +85,7 @@ def test_other_farmer_cannot_shelve_my_batch(client, seed, db):
         username="farmer02",
         password_hash=hash_password("Passw0rd!"),
         display_name="王二",
-        role=Role.FARMER,
+        role=Role.MERCHANT,
     )
     db.add(other)
     db.flush()

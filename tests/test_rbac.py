@@ -29,22 +29,23 @@ def test_consumer_has_minimal_permissions():
     assert "dashboard:platform" not in granted
 
 
-def test_review_only_for_operator():
-    assert can(Role.OPERATOR, "cert:review") is True
-    assert can(Role.FARMER, "cert:review") is False
-    assert can(Role.REGULATOR, "cert:review") is False
+def test_review_only_for_admin():
+    """三角色收敛后：审核权限只归管理员，商家与消费者都无权审核。"""
+    assert can(Role.ADMIN, "cert:review") is True
+    assert can(Role.MERCHANT, "cert:review") is False
+    assert can(Role.CONSUMER, "cert:review") is False
 
 
 def test_permission_point_is_reusable():
-    """同一权限点可同时授予多个角色（cert:read:all 给运营与监管）。"""
-    assert PERMISSIONS["cert:read:all"] == frozenset({Role.OPERATOR, Role.REGULATOR})
+    """同一权限点可授予多个角色；运营与监管合并后 cert:read:all 收敛为单一管理员。"""
+    assert PERMISSIONS["cert:read:all"] == frozenset({Role.ADMIN})
 
 
 def test_ensure_raises_forbidden_with_hint():
     with pytest.raises(Forbidden) as exc:
-        ensure(Role.FARMER, "alert:dispose")
+        ensure(Role.MERCHANT, "alert:dispose")
     assert exc.value.data["required_permission"] == "alert:dispose"
-    assert Role.FARMER in exc.value.message or "农户" in exc.value.message
+    assert Role.MERCHANT in exc.value.message or "商家" in exc.value.message
 
 
 def test_role_labels_cover_all_roles():

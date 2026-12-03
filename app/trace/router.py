@@ -62,7 +62,7 @@ def _event_out(event, operator_name: str = "") -> dict:
 def create_batch(
     payload: BatchCreate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     batch = TraceService.create_batch(db, payload, user)
     return ok(BatchOut.model_validate(batch).model_dump(), message="批次建档成功")
@@ -74,7 +74,7 @@ def list_batches(
     page_no: int = Query(default=1, ge=1, alias="page"),
     size: int = Query(default=settings.default_page_size, ge=1, le=settings.max_page_size),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     rows, total = TraceService.list_batches(db, user, status=status, page_no=page_no, size=size)
     items = [BatchOut.model_validate(item).model_dump() for item in rows]
@@ -85,10 +85,10 @@ def list_batches(
 def get_batch(
     batch_id: str,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     batch = TraceService.get_batch(db, batch_id)
-    if user.role == Role.FARMER:
+    if user.role == Role.MERCHANT:
         TraceService._assert_farm_owner(db, batch, user)
     events = TraceService.list_events(db, batch_id)
     names = TraceService._operator_names(db, {e.operator_id for e in events})
@@ -104,7 +104,7 @@ def update_status(
     batch_id: str,
     payload: BatchStatusUpdate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     batch = TraceService.change_status(db, batch_id, payload.status, user)
     return ok(BatchOut.model_validate(batch).model_dump(), message="状态已更新")
@@ -116,7 +116,7 @@ def append_event(
     batch_id: str,
     payload: EventCreate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     event, warning = TraceService.append_event(db, batch_id, payload, user)
     data = _event_out(event, TraceService._operator_names(db, {event.operator_id}).get(event.operator_id, ""))
@@ -127,10 +127,10 @@ def append_event(
 def list_events(
     batch_id: str,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     batch = TraceService.get_batch(db, batch_id)
-    if user.role == Role.FARMER:
+    if user.role == Role.MERCHANT:
         TraceService._assert_farm_owner(db, batch, user)
     events = TraceService.list_events(db, batch_id)
     names = TraceService._operator_names(db, {e.operator_id for e in events})
@@ -143,7 +143,7 @@ def generate_codes(
     batch_id: str,
     payload: CodeGenerate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     codes = TraceService.generate_codes(db, batch_id, payload, user)
     items = [CodeOut.model_validate(code).model_dump() for code in codes]
@@ -159,10 +159,10 @@ def list_codes(
     code_type: str | None = Query(default=None, pattern="^(box|item)$"),
     limit: int = Query(default=100, ge=1, le=5000),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     batch = TraceService.get_batch(db, batch_id)
-    if user.role == Role.FARMER:
+    if user.role == Role.MERCHANT:
         TraceService._assert_farm_owner(db, batch, user)
     codes = TraceService.list_codes(db, batch_id, code_type=code_type, limit=limit)
     return ok({"items": [CodeOut.model_validate(code).model_dump() for code in codes], "total": len(codes)})
@@ -175,10 +175,10 @@ def export_qrcodes(
     code_type: str = Query(default="item", pattern="^(box|item)$"),
     limit: int = Query(default=200, ge=1, le=settings.max_code_batch),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     batch = TraceService.get_batch(db, batch_id)
-    if user.role == Role.FARMER:
+    if user.role == Role.MERCHANT:
         TraceService._assert_farm_owner(db, batch, user)
     codes = TraceService.list_codes(db, batch_id, code_type=code_type, limit=limit)
     base_url = str(request.base_url).rstrip("/")
@@ -196,7 +196,7 @@ def revoke_code(
     code_value: str,
     payload: dict,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     reason = str(payload.get("reason", "人工作废"))
     code = TraceService.revoke_code(db, code_value, reason, user)
@@ -208,7 +208,7 @@ def revoke_code(
 def verify_batch(
     batch_id: str,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     result = TraceService.verify_batch(db, batch_id)
     return ok(result.to_dict(), message="校验完成")
@@ -244,7 +244,7 @@ def list_scan_logs(
     batch_id: str,
     limit: int = Query(default=20, ge=1, le=200),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     logs = TraceService.list_scan_logs(db, batch_id, limit=limit)
     return ok(

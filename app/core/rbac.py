@@ -2,8 +2,12 @@
 
 设计要点：
 1. 权限授予「角色」而非「用户」，接口只声明所需权限，不关心谁来调用；
-2. 矩阵集中在这一个文件里，评审时可以一眼看完四类角色的边界（最小权限原则）；
+2. 矩阵集中在这一个文件里，评审时可以一眼看完三类角色的边界（最小权限原则）；
 3. 授权判定与审计留痕分离：本模块只回答「能不能」，越权留痕由 deps.require_permission 写。
+
+三角色演进：原「平台运营」与「监管人员」合并为 ADMIN，权限取两者并集。
+原运营独有的审核/处置能力、原监管独有的只读回溯能力，现均由 ADMIN 持有；
+权限点命名（如 regulator:traceback）保持不变，避免大面积改动调用方。
 """
 
 from __future__ import annotations
@@ -15,33 +19,32 @@ from app.core.errors import Forbidden
 PERMISSIONS: dict[str, frozenset[str]] = {
     # --- 账号 ---
     "user:self": frozenset(Role.ALL),
-    "user:manage": frozenset({Role.OPERATOR}),
+    "user:manage": frozenset({Role.ADMIN}),
     # --- 产地（UC-12 入户与认证）---
-    "farm:apply": frozenset({Role.FARMER}),
+    "farm:apply": frozenset({Role.MERCHANT}),
     "farm:read:self": frozenset(Role.ALL),
-    "farm:read:all": frozenset({Role.OPERATOR, Role.REGULATOR}),
-    "cert:submit": frozenset({Role.FARMER}),
+    "farm:read:all": frozenset({Role.ADMIN}),
+    "cert:submit": frozenset({Role.MERCHANT}),
     "cert:read:self": frozenset(Role.ALL),
-    "cert:review": frozenset({Role.OPERATOR}),
-    "cert:read:all": frozenset({Role.OPERATOR, Role.REGULATOR}),
+    "cert:review": frozenset({Role.ADMIN}),
+    "cert:read:all": frozenset({Role.ADMIN}),
     # --- 看板（UC-13）---
-    "dashboard:own": frozenset({Role.FARMER}),
-    "dashboard:platform": frozenset({Role.OPERATOR}),
+    "dashboard:own": frozenset({Role.MERCHANT}),
+    "dashboard:platform": frozenset({Role.ADMIN}),
     # --- 预警（UC-14）---
-    "alert:read": frozenset({Role.OPERATOR, Role.REGULATOR}),
-    "alert:dispose": frozenset({Role.OPERATOR}),
-    "alert:scan": frozenset({Role.OPERATOR}),
+    "alert:read": frozenset({Role.ADMIN}),
+    "alert:dispose": frozenset({Role.ADMIN}),
+    "alert:scan": frozenset({Role.ADMIN}),
     # --- 监管回溯（UC-15）---
-    "regulator:traceback": frozenset({Role.OPERATOR, Role.REGULATOR}),
-    "regulator:export": frozenset({Role.REGULATOR, Role.OPERATOR}),
+    "regulator:traceback": frozenset({Role.ADMIN}),
+    "regulator:export": frozenset({Role.ADMIN}),
 }
 
 # 角色中文名，用于审计日志与页面展示
 ROLE_LABELS: dict[str, str] = {
-    Role.FARMER: "农户",
+    Role.MERCHANT: "商家",
+    Role.ADMIN: "管理员",
     Role.CONSUMER: "消费者",
-    Role.OPERATOR: "平台运营",
-    Role.REGULATOR: "监管人员",
 }
 
 

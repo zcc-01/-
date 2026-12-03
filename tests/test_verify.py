@@ -17,8 +17,8 @@ def test_operator_can_verify_chain(client, seed, db):
     assert data["reason"] is None
 
 
-def test_farmer_cannot_call_verify(client, seed, db):
-    """UC-05 的主要参与者是平台运营，农户越权返回 403。"""
+def test_merchant_cannot_call_verify(client, seed, db):
+    """UC-05 的主要参与者是管理员，商家越权返回 403。"""
     batch = create_batch(db, seed)
     resp = client.get(f"/api/batches/{batch.batch_id}/verify", headers=seed.farmer_headers)
     assert resp.status_code == 403
@@ -47,15 +47,16 @@ def test_verify_locates_tampered_record(client, seed, db):
     assert data["broken_event_id"]
 
 
-def test_regulator_can_verify(client, seed, db):
-    from app.common.models import User
+def test_regulator_account_can_verify(client, seed, db):
+    """三角色收敛后，监管职能由管理员角色承担，监管账号同样可调用链校验。"""
+    from app.common.models import Role, User
     from app.core.security import create_access_token, hash_password
 
     regulator = User(
-        username="regulator01",
+        username="admin02",
         password_hash=hash_password("Passw0rd!"),
         display_name="监管员",
-        role="regulator",
+        role=Role.ADMIN,
     )
     db.add(regulator)
     db.commit()

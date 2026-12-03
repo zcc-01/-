@@ -72,13 +72,17 @@ def get_db() -> Iterator:
 
 
 def init_db() -> None:
-    """建表 + 补列。课程作业量级用 create_all 足够；结构变更走 sql/ 下的迁移脚本。
+    """建表 + 补列 + 角色值就地迁移。
 
     create_all 只建缺失的表，不会给已有表补字段，所以品类/商品属性这类
     「老库升级」场景要再跑一次 ensure_columns（见 app/db/migrate.py）。
+    四角色收敛为三角色后，老库里的 farmer/operator/regulator 取值由
+    migrate_role_values 就地改写，保证升级后旧数据仍能通过角色守卫。
     """
     from app import models_registry  # noqa: F401  确保所有模型完成注册
-    from app.db.migrate import ensure_columns
+    from app.db.migrate import ensure_columns, migrate_account_names, migrate_role_values
 
     Base.metadata.create_all(bind=engine)
     ensure_columns(engine)
+    migrate_role_values(engine)
+    migrate_account_names(engine)

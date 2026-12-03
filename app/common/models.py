@@ -15,14 +15,25 @@ from app.db.base import Base, TimestampMixin
 
 
 class Role:
-    """角色常量：与报告 2.1 的四类用户对应。"""
+    """角色常量：与报告 2.1 的三类用户对应（商家 / 管理员 / 消费者）。
 
-    FARMER = "farmer"
-    CONSUMER = "consumer"
-    OPERATOR = "operator"
-    REGULATOR = "regulator"
+    演进说明：原「农户 / 平台运营 / 监管人员 / 消费者」四角色收敛为三角色，
+    原平台的运营与监管职能统一由 ADMIN 承担（权限取并集），
+    商家角色沿用原农户的全部能力，账号体系与既有业务代码保持不变。
+    """
 
-    ALL = (FARMER, CONSUMER, OPERATOR, REGULATOR)
+    MERCHANT = "merchant"  # 商家：建档、录环节、赋码、上架、发货、申请认证
+    ADMIN = "admin"  # 管理员：平台运营 + 监管回溯（审核、看板、预警、链校验）
+    CONSUMER = "consumer"  # 消费者：商城浏览、下单、评价、扫码溯源
+
+    ALL = (MERCHANT, ADMIN, CONSUMER)
+
+    # 兼容别名：历史代码与迁移脚本可用旧名取到对应新角色
+    LEGACY_MAP = {
+        "farmer": MERCHANT,
+        "operator": ADMIN,
+        "regulator": ADMIN,
+    }
 
 
 class User(Base, TimestampMixin):

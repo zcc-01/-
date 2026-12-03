@@ -33,10 +33,10 @@ def _regulator(db):
     from app.core.security import create_access_token, hash_password
 
     user = User(
-        username="regulator01",
+        username="admin02",
         password_hash=hash_password("Passw0rd!"),
         display_name="市场监管员",
-        role=Role.REGULATOR,
+        role=Role.ADMIN,
     )
     db.add(user)
     db.commit()
@@ -88,7 +88,7 @@ def test_farmer_cannot_apply_for_others_farm(client, seed, db):
     other = User(
         username="farmer03",
         password_hash=hash_password("Passw0rd!"),
-        role=Role.FARMER,
+        role=Role.MERCHANT,
     )
     db.add(other)
     db.flush()
@@ -202,7 +202,7 @@ def test_dashboard_scope_farmer_vs_operator(client, seed, db):
 
     create_batch(db, seed, status="harvested", plot_no="D-01")
 
-    other = User(username="farmer04", password_hash=hash_password("Passw0rd!"), role=Role.FARMER)
+    other = User(username="farmer04", password_hash=hash_password("Passw0rd!"), role=Role.MERCHANT)
     db.add(other)
     db.flush()
     other_farm = Farm(farm_name="另一家农场", owner_id=other.user_id)

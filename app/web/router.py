@@ -396,7 +396,7 @@ def order_list(
             "orders": ns(data["items"]),
             "total": data["total"],
             "status_labels": OrderStatus.LABELS,
-            "can_ship": user.role in (Role.FARMER, Role.OPERATOR),
+            "can_ship": user.role in (Role.MERCHANT, Role.ADMIN),
             **_flash(request),
         },
     )
@@ -491,19 +491,19 @@ def console_page(request: Request, db: Session = Depends(get_session)):
         return _go("/shop", error="消费者无权访问运营控制台")
 
     summary = DashboardService.summary(db, user)
-    is_operator = user.role in (Role.OPERATOR, Role.REGULATOR)
+    is_operator = user.role in (Role.ADMIN)
     pending = CertService.list_apps(db, user, status="pending", size=10)["items"] if is_operator else []
     alerts = AlertService.list(db, size=10)["items"]
     from app.trade.service import OrderService, ProductService
 
     own_farm = None
-    if user.role == Role.FARMER:
+    if user.role == Role.MERCHANT:
         own_farm = db.scalar(select(Farm.farm_id).where(Farm.owner_id == user.user_id))
     products = ProductService.list_products(
         db, include_off_shelf=True, farm_id=own_farm, size=10
     )["items"]
     orders = OrderService.list_orders(db, user, size=10)["items"]
-    if user.role == Role.FARMER:
+    if user.role == Role.MERCHANT:
         own = set(db.scalars(select(Farm.farm_id).where(Farm.owner_id == user.user_id)).all())
         alerts = [a for a in alerts if a.get("farm_id") in own]
     return render(
@@ -517,7 +517,7 @@ def console_page(request: Request, db: Session = Depends(get_session)):
             # 转命名空间：订单字典里有 items 键，直接用会让 Jinja 命中 dict.items 方法
             "products": ns(products),
             "orders": ns(orders),
-            "can_close_alert": user.role == Role.OPERATOR,
+            "can_close_alert": user.role == Role.ADMIN,
             **_flash(request),
         },
     )
@@ -561,7 +561,7 @@ def console_alert_handle(
 
 # ------------------------------------------------------- 品类与商品维护 UC-06/07
 def _require_staff(
-    request: Request, db: Session, allow: tuple[str, ...] = (Role.FARMER, Role.OPERATOR)
+    request: Request, db: Session, allow: tuple[str, ...] = (Role.MERCHANT, Role.ADMIN)
 ) -> User | RedirectResponse:
     """运营后台的统一入口守卫：消费者与监管人员只能看，不能改。"""
     user = _require_user(request, db)
@@ -574,7 +574,7 @@ def _require_staff(
 
 def _own_farm_ids(db: Session, user: User) -> list[str]:
     """农户看自己的全部产地（一个人可能经营多个合作社）；运营看全平台。"""
-    if user.role != Role.FARMER:
+    if user.role != Role.MERCHANT:
         return []
     return list(db.scalars(select(Farm.farm_id).where(Farm.owner_id == user.user_id)).all()) or ["__none__"]
 
@@ -612,7 +612,7 @@ def console_catalog(
             "category": category,
             "categories": CategoryService.flat(db),
             "tree": CategoryService.tree(db, include_disabled=True, on_sale_only=False),
-            "is_operator": user.role == Role.OPERATOR,
+            "is_operator": user.role == Role.ADMIN,
             **_flash(request),
         },
     )
@@ -630,7 +630,7 @@ def console_category_create(
     description: str = Form(""),
     db: Session = Depends(get_session),
 ):
-    user = _require_staff(request, db, allow=(Role.OPERATOR,))
+    user = _require_staff(request, db, allow=(Role.ADMIN,))
     if isinstance(user, RedirectResponse):
         return user
     try:
@@ -665,7 +665,7 @@ def console_category_update(
     description: str = Form(""),
     db: Session = Depends(get_session),
 ):
-    user = _require_staff(request, db, allow=(Role.OPERATOR,))
+    user = _require_staff(request, db, allow=(Role.ADMIN,))
     if isinstance(user, RedirectResponse):
         return user
     try:
@@ -694,7 +694,7 @@ def console_category_toggle(
     enabled: int = Form(...),
     db: Session = Depends(get_session),
 ):
-    user = _require_staff(request, db, allow=(Role.OPERATOR,))
+    user = _require_staff(request, db, allow=(Role.ADMIN,))
     if isinstance(user, RedirectResponse):
         return user
     try:
@@ -710,7 +710,7 @@ def console_category_delete(
     category_id: str,
     db: Session = Depends(get_session),
 ):
-    user = _require_staff(request, db, allow=(Role.OPERATOR,))
+    user = _require_staff(request, db, allow=(Role.ADMIN,))
     if isinstance(user, RedirectResponse):
         return user
     try:
@@ -733,7 +733,7 @@ def console_product_edit(
     if product is None:
         return _go("/console/catalog", error="商品不存在")
     farm = db.get(Farm, product.farm_id)
-    if user.role == Role.FARMER and (farm is None or farm.owner_id != user.user_id):
+    if user.role == Role.MERCHANT and (farm is None or farm.owner_id != user.user_id):
         return _go("/console/catalog", error="只能维护本农场的商品")
     return render(
         request,

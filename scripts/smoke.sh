@@ -11,7 +11,7 @@ json() { $PY -c "import sys,json;d=json.load(sys.stdin);print($1)"; }
 
 echo "== 1. 登录"
 TOKEN=$(curl -sf -X POST "$BASE/api/auth/login" -H 'Content-Type: application/json' \
-  -d '{"username":"farmer01","password":"Passw0rd!"}' | json "d['data']['access_token']")
+  -d '{"username":"merchant01","password":"Passw0rd!"}' | json "d['data']['access_token']")
 AUTH="Authorization: Bearer $TOKEN"
 echo "   token 前 16 位：${TOKEN:0:16}..."
 
@@ -43,7 +43,7 @@ curl -sf "$BASE/api/trace/$CODE" | json "('chain_ok=%s events=%s' % (d['data']['
 
 echo "== 8. 运营校验整链"
 OP=$(curl -sf -X POST "$BASE/api/auth/login" -H 'Content-Type: application/json' \
-  -d '{"username":"operator01","password":"Passw0rd!"}' | json "d['data']['access_token']")
+  -d '{"username":"admin01","password":"Passw0rd!"}' | json "d['data']['access_token']")
 curl -sf "$BASE/api/batches/$BID/verify" -H "Authorization: Bearer $OP" | json "d['data']"
 
 echo "== 冒烟通过；页面地址： $BASE/trace/$CODE"

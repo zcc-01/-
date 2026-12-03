@@ -225,7 +225,7 @@ class ProductService:
         farm = db.get(Farm, batch.farm_id)
 
         # 农户只能上架自家农场的批次；运营可代为上架
-        if user.role == Role.FARMER and (farm is None or farm.owner_id != user.user_id):
+        if user.role == Role.MERCHANT and (farm is None or farm.owner_id != user.user_id):
             raise Forbidden("只能上架本农场的批次商品")
 
         category_id, category_name = ProductService._resolve_category(
@@ -263,11 +263,11 @@ class ProductService:
         product = db.get(Product, product_id)
         if product is None:
             raise NotFound("商品不存在")
-        if user.role == Role.FARMER:
+        if user.role == Role.MERCHANT:
             farm = db.get(Farm, product.farm_id)
             if farm is None or farm.owner_id != user.user_id:
                 raise Forbidden("只能修改本农场的商品")
-        elif user.role not in (Role.OPERATOR,):
+        elif user.role not in (Role.ADMIN,):
             raise Forbidden("该操作需要农户或平台运营角色")
 
         data = payload.model_dump(exclude_unset=True)
@@ -784,7 +784,7 @@ class OrderService:
         order = db.get(Order, order_id)
         if order is None:
             raise NotFound("订单不存在")
-        if order.user_id != user.user_id and user.role not in (Role.OPERATOR, Role.REGULATOR):
+        if order.user_id != user.user_id and user.role not in (Role.ADMIN):
             raise Forbidden("无权查看他人订单")
         return _order_out(order)
 
@@ -801,7 +801,7 @@ class OrderService:
         conds = []
         if user.role == Role.CONSUMER:
             conds.append(Order.user_id == user.user_id)
-        elif user.role == Role.FARMER:
+        elif user.role == Role.MERCHANT:
             farm_ids = db.scalars(select(Farm.farm_id).where(Farm.owner_id == user.user_id)).all()
             conds.append(Order.farmer_id.in_(list(farm_ids) or ["__none__"]))
         # 平台运营与监管可查看全部订单，便于 UC-13 看板与 UC-15 回溯
@@ -939,7 +939,7 @@ class OrderService:
         order = db.get(Order, order_id)
         if order is None:
             raise NotFound("订单不存在")
-        if order.user_id != user.user_id and user.role not in (Role.OPERATOR,):
+        if order.user_id != user.user_id and user.role not in (Role.ADMIN,):
             raise Forbidden("无权取消该订单")
         if order.status not in (OrderStatus.PENDING, OrderStatus.PAID):
             raise RuleViolation(
@@ -978,13 +978,13 @@ class OrderService:
         order = db.get(Order, order_id)
         if order is None:
             raise NotFound("订单不存在")
-        if user.role == Role.FARMER:
+        if user.role == Role.MERCHANT:
             farm_ids = set(
                 db.scalars(select(Farm.farm_id).where(Farm.owner_id == user.user_id)).all()
             )
             if order.farmer_id not in farm_ids:
                 raise Forbidden("只能对自家农场的订单发货")
-        elif user.role not in (Role.OPERATOR,):
+        elif user.role not in (Role.ADMIN,):
             raise Forbidden("该操作需要农户或平台运营角色")
 
         if order.status != OrderStatus.PAID:

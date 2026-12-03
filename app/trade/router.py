@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api", tags=["交易域"])
 def create_product(
     payload: ProductCreate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(ProductService.create(db, user, payload), message="商品上架成功")
 
@@ -42,7 +42,7 @@ def update_product(
     product_id: str,
     payload: ProductUpdate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(ProductService.update(db, user, product_id, payload), message="商品已更新")
 
@@ -114,7 +114,7 @@ def get_cart(
 def add_to_cart(
     payload: CartAdd,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.CONSUMER, Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.CONSUMER, Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(CartService.add(db, user, payload), message="已加入购物车")
 
@@ -151,7 +151,7 @@ def clear_cart(
 def create_order(
     payload: OrderCreate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.CONSUMER, Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.CONSUMER, Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(OrderService.create(db, user, payload), message="订单创建成功，请尽快支付")
 
@@ -204,7 +204,7 @@ def ship_order(
     order_id: str,
     tracking_no: str = Query(default="", max_length=64),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(OrderService.ship(db, user, order_id, tracking_no), message="已发货")
 

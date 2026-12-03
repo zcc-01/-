@@ -1,9 +1,9 @@
 """种子数据：给评审者一个「打开就能演示」的初始状态。
 
 账号（口令统一 Passw0rd!）：
-    farmer01    农户，拥有「青禾家庭农场」（已认证）与「云岭生态茶园」（待认证）
-    operator01  平台运营
-    regulator01 监管人员
+    merchant01  商家，拥有「青禾家庭农场」（已认证）与「云岭生态茶园」（待认证）
+    admin01     管理员（平台运营职能：审核、处置、看板）
+    admin02     管理员（监管职能：全量回溯、链校验、导出）
     consumer01  消费者
 
 三域数据一次灌齐，保证 clone 后能演示完整闭环：
@@ -103,26 +103,29 @@ def seed_if_empty(db: Session | None = None) -> bool:
             return False
 
         # ============================================================ 用户
+        # 三角色收敛后：merchant01 承担原农户的建档/赋码/上架职能；
+        # admin01 与 admin02 同为管理员角色，但 display_name 区分「平台运营」与「监管」两种职能，
+        # 便于演示时用不同账号展示审核处置与只读回溯两类操作习惯。
         farmer = User(
-            username="farmer01",
+            username="merchant01",
             password_hash=hash_password(DEMO_PASSWORD),
             phone="13800000001",
             display_name="张建国",
-            role=Role.FARMER,
+            role=Role.MERCHANT,
         )
         operator = User(
-            username="operator01",
+            username="admin01",
             password_hash=hash_password(DEMO_PASSWORD),
             phone="13800000002",
             display_name="平台运营小李",
-            role=Role.OPERATOR,
+            role=Role.ADMIN,
         )
         regulator = User(
-            username="regulator01",
+            username="admin02",
             password_hash=hash_password(DEMO_PASSWORD),
             phone="13800000003",
             display_name="监管员老王",
-            role=Role.REGULATOR,
+            role=Role.ADMIN,
         )
         consumer = User(
             username="consumer01",

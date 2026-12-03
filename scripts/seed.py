@@ -35,7 +35,7 @@ def main() -> None:
 
     if created:
         print(f"种子数据写入完成，演示口令：{DEMO_PASSWORD}")
-        print("  farmer01 / operator01 / regulator01 / consumer01")
+        print("  merchant01 / admin01 / admin02 / consumer01")
         print("  演示溯源码：PC-20251101-DEMO-ITM0001")
     else:
         print("库中已有数据，跳过基础种子（需要重建请加 --reset）")

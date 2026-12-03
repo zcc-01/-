@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy import select
 
 from app.trace.models import TraceEvent
@@ -10,11 +12,14 @@ from tests.conftest import create_batch
 
 def test_append_event_links_chain(client, seed, db):
     batch = create_batch(db, seed)
+    # 用「当前时间 +1 天」而非写死日期：写死的未来日期一旦过期，
+    # 就会触发「环节时间早于上一条记录」预警，让断言 warning is None 失败。
+    future = (datetime.now(UTC) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
     resp = client.post(
         f"/api/batches/{batch.batch_id}/events",
         json={
             "stage": "processing",
-            "occurred_at": "2026-11-20T09:00:00",
+            "occurred_at": future,
             "location": "初加工车间",
             "detail": {"note": "自然晾晒 72 小时", "temperature": 26},
         },

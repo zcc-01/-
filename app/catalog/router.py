@@ -41,7 +41,7 @@ def get_category(category_id: str, db: Session = Depends(get_session)):
 def create_category(
     payload: CategoryCreate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     return ok(CategoryService.create(db, payload), message="分类已创建")
 
@@ -51,7 +51,7 @@ def update_category(
     category_id: str,
     payload: CategoryUpdate,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     return ok(CategoryService.update(db, category_id, payload), message="分类已更新")
 
@@ -61,7 +61,7 @@ def toggle_category(
     category_id: str,
     enabled: bool = Query(..., description="true 启用，false 停用（停用父类会级联停用子类）"),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     return ok(CategoryService.toggle(db, category_id, enabled), message="分类状态已更新")
 
@@ -70,7 +70,7 @@ def toggle_category(
 def delete_category(
     category_id: str,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     CategoryService.delete(db, category_id)
     return ok({"category_id": category_id}, message="分类已删除")

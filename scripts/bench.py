@@ -22,7 +22,7 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import app.models_registry  # noqa: F401,E402
-from app.common.models import Farm, User  # noqa: E402
+from app.common.models import Farm, Role, User  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.trace.chain import HashChain, canonical_detail  # noqa: E402
@@ -38,7 +38,10 @@ def build(n_events: int):
     db = Session()
 
     farmer = User(
-        username="bench", password_hash=hash_password("Passw0rd!"), display_name="压测农户", role="farmer"
+        username="bench",
+        password_hash=hash_password("Passw0rd!"),
+        display_name="压测商家",
+        role=Role.MERCHANT,
     )
     db.add(farmer)
     db.flush()

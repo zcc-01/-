@@ -48,16 +48,16 @@ def db():
 @pytest.fixture()
 def seed(db):
     farmer = User(
-        username="farmer01",
+        username="merchant01",
         password_hash=hash_password("Passw0rd!"),
         display_name="张建国",
-        role=Role.FARMER,
+        role=Role.MERCHANT,
     )
     operator = User(
-        username="operator01",
+        username="admin01",
         password_hash=hash_password("Passw0rd!"),
         display_name="平台运营",
-        role=Role.OPERATOR,
+        role=Role.ADMIN,
     )
     consumer = User(
         username="consumer01",

@@ -85,14 +85,14 @@ def test_status_machine_allows_forward_transition(client, seed, db):
 
 def test_other_farmer_batch_is_forbidden(client, seed, db):
     """越权访问返回 403（报告 3.6 安全性要求）。"""
-    from app.common.models import User
+    from app.common.models import Role, User
     from app.core.security import create_access_token, hash_password
 
     other = User(
         username="farmer02",
         password_hash=hash_password("Passw0rd!"),
         display_name="另一个农户",
-        role="farmer",
+        role=Role.MERCHANT,
     )
     db.add(other)
     db.commit()

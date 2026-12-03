@@ -27,6 +27,39 @@ from app.trace.chain import HashChain, canonical_detail
 from app.trace.models import Batch, BatchStatus, CodeType, Stage, TraceCode, TraceEvent
 from app.trade.models import Product, ProductStatus
 
+# ------------------------------------------------------------------ 商品配图
+# 18 件商品的配图全部为真实实拍（来源 Pexels，Pexels License：免费商用、无需署名、
+# 可修改，无水印）。本地存放，不依赖外网，clone 下来就有图，离线评审不裂图。
+# SVG 插画保留在 static/img/products/ 下作为兜底（新增商品未配图时使用）。
+PHOTO_SLUGS: frozenset[str] = frozenset(
+    {
+        "navel-orange",
+        "fuji-apple",
+        "shine-muscat",
+        "strawberry",
+        "mango",
+        "tomato",
+        "shiitake",
+        "wuchang-rice",
+        "kiwi",
+        "bok-choy",
+        "chinese-yam",
+        "free-range-eggs",
+        "millet",
+        "walnut",
+        "bamboo-shoot",
+        "green-tea",
+        "black-tea",
+    }
+)
+
+
+def product_image(slug: str) -> str:
+    """按是否有实拍图返回配图路径（实拍 .jpg / 插画 .svg）。"""
+    ext = "jpg" if slug in PHOTO_SLUGS else "svg"
+    return f"/static/img/products/{slug}.{ext}"
+
+
 # ------------------------------------------------------------------ 默认分类树
 # icon 用 emoji、image 用本地 SVG：不依赖外网，clone 下来就有图
 DEFAULT_CATEGORIES: list[dict[str, Any]] = [
@@ -610,7 +643,7 @@ def backfill_products(db: Session) -> int:
                     product.category_id = categories[code].category_id
                     product.category = categories[code].name
                     if not product.image_url:
-                        product.image_url = f"/static/img/products/{slug}.svg"
+                        product.image_url = product_image(slug)
                     changed = True
                     break
             else:
@@ -636,7 +669,7 @@ def ensure_catalog(db: Session) -> dict[str, int]:
     """补齐分类树、演示商品与所属农场/批次/溯源码。返回本次各项新增数量。"""
     stats = {"categories": seed_categories(db), "products": 0, "farms": 0, "batches": 0}
 
-    owner = db.scalar(select(User).where(User.username == "farmer01"))
+    owner = db.scalar(select(User).where(User.username == "merchant01"))
     if owner is None:  # 连演示账号都没有的空库，交给 app/db/seed.py
         db.commit()
         return stats
@@ -674,7 +707,7 @@ def ensure_catalog(db: Session) -> dict[str, int]:
                 origin=item["origin"],
                 shelf_life=item["shelf_life"],
                 storage=item["storage"],
-                image_url=f"/static/img/products/{item['slug']}.svg",
+                image_url=product_image(item["slug"]),
                 tags=item["tags"],
                 is_recommended=1 if item["recommended"] else 0,
             )

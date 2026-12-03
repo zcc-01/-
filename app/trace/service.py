@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.common.models import Farm, User
+from app.common.models import Farm, Role, User
 from app.core.config import settings
 from app.core.errors import BizError, Conflict, ErrorCode, Forbidden, NotFound, RuleViolation
 from app.core.ids import new_batch_no
@@ -166,7 +166,7 @@ class TraceService:
         size: int = 20,
     ) -> tuple[list[Batch], int]:
         stmt = select(Batch)
-        if user.role == "farmer":
+        if user.role == Role.MERCHANT:
             owned = select(Farm.farm_id).where(Farm.owner_id == user.user_id)
             stmt = stmt.where(Batch.farm_id.in_(owned))
         if status:

@@ -1,135 +1,158 @@
 {% extends "base.html" %}
 
 {% block title %}{{ app_name }} · 产地直供{% endblock %}
-{% block subtitle %}产地直供 · 一物一码{% endblock %}
+{% block subtitle %}从田间到餐桌 · 一物一码{% endblock %}
 {% block body_class %}wide{% endblock %}
 
 {% block content %}
-  <section class="banner">
-    <div class="banner-text">
-      <h1>扫码即见，从田间到餐桌</h1>
-      <p>一物一码 · 哈希链存证 · 产地认证 · 直供到家</p>
+<div class="home-hero">
+  <section class="hero-main">
+    <img src="/static/img/banners/hero-vegetables.jpg" alt="当季产地直供农产品" />
+    <div class="hero-copy">
+      <div class="hero-kicker">SEASONAL · 产地直供</div>
+      <h1>当季鲜蔬，产地直供</h1>
+      <p>精选产地新鲜食材，每一口都是自然的味道</p>
+      <a class="btn" href="/shop">立即选购</a>
     </div>
-    <div class="banner-art">
-      <img src="/static/img/products/navel-orange.svg" alt="水果" />
-      <img src="/static/img/products/bok-choy.svg" alt="蔬菜" />
-      <img src="/static/img/products/wuchang-rice.svg" alt="粮油" />
-    </div>
-    <div class="banner-dots"><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="hero-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
   </section>
 
-  <div class="notice">
-    <strong>公告</strong>
-    <span>平台已接入 {{ product_total }} 件产地直供商品，覆盖水果、蔬菜、粮油、茶叶、坚果、干货与禽蛋七大类；认证产地商品带「产地已认证」标识。</span>
+  <aside class="hero-side">
+    <div class="side-card">
+      {% if nav_user %}
+      <div class="side-user">
+        <span class="avatar">{{ (nav_user.display_name or nav_user.username)[:1] }}</span>
+        <div>
+          <b>Hi，{{ nav_user.display_name or nav_user.username }}</b>
+          <em>欢迎回到禾鲜集</em>
+        </div>
+      </div>
+      {% else %}
+      <div class="side-user">
+        <span class="avatar">禾</span>
+        <div>
+          <b>Hi，欢迎光临</b>
+          <em>登录后可下单与查看溯源</em>
+        </div>
+      </div>
+      {% endif %}
+      <div class="side-stats">
+        <div><b>{{ product_total }}</b><span>在售商品</span></div>
+        <div><b>{{ catalog|length }}</b><span>品类</span></div>
+        <div><b>{{ certified|length }}</b><span>认证产地</span></div>
+      </div>
+      <a class="btn" href="/shop">进入商城</a>
+    </div>
+
+    <div class="side-card side-news">
+      <h3>新鲜头条</h3>
+      <a href="/shop?sort=sales">活动 · 当季优选限时产地直发</a>
+      <a href="/trace/PC-20251101-DEMO-ITM0001">溯源 · 扫码查看整条生产记录</a>
+    </div>
+
+    <div class="trace-promo">
+      <h3>农产品溯源</h3>
+      <p>每一份农品都值得追溯</p>
+      <a class="btn btn-sm" href="/trace/PC-20251101-DEMO-ITM0001">立即扫码溯源</a>
+    </div>
+  </aside>
+</div>
+
+<section class="cat-strip">
+  {% for c in catalog %}
+  <a class="cat-pill" href="/shop?category={{ c.code }}">
+    <span class="ring">
+      {% if c.image %}<img src="{{ c.image }}" alt="{{ c.name }}" loading="lazy" />
+      {% else %}<span class="emoji">{{ c.icon }}</span>{% endif %}
+    </span>
+    <b>{{ c.name }}</b>
+    <small>{{ c.product_count }} 件</small>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <h2>当季推荐 <span class="sub">应季鲜选，每一口都是自然的馈赠</span></h2>
+    <a class="more" href="/shop?sort=sales">更多商品 &gt;</a>
   </div>
 
-  <section class="card">
-    <div class="section-head">
-      <h2>按品类选购</h2>
-      <a class="more" href="/shop">全部商品 &gt;</a>
-    </div>
-    <div class="cat-grid">
-      {% for c in catalog %}
-      <a class="cat-card" href="/shop?category={{ c.code }}">
-        <img src="{{ c.image }}" alt="{{ c.name }}" loading="lazy" />
-        <span class="cat-name">{{ c.icon }} {{ c.name }}</span>
-        <span class="cat-sub">{{ c.product_count }} 件 · {{ c.children|length }} 个子类</span>
+  {% if featured %}
+  <div class="grid">
+    {% for p in featured %}
+    <div class="product-card p-card">
+      <a class="cover-link" href="/shop/{{ p.product_id }}">
+        {% if loop.index == 1 %}<span class="badge-hot">热销</span>{% endif %}
+        {% if p.image_url %}
+        <img class="cover" src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
+        {% else %}
+        <div class="thumb">{{ p.category[:1] }}</div>
+        {% endif %}
       </a>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="section-head">
-      <h2>当季推荐</h2>
-      <a class="more" href="/shop?sort=sales">更多 &gt;</a>
-    </div>
-
-    {% if featured %}
-    <div class="grid">
-      {% for p in featured %}
-      <div class="product-card">
-        <a class="cover-link" href="/shop/{{ p.product_id }}">
-          {% if p.image_url %}
-          <img class="cover" src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
-          {% else %}
-          <div class="thumb">{{ p.category[:1] }}</div>
-          {% endif %}
-        </a>
-        <h3><a href="/shop/{{ p.product_id }}">{{ p.name }}</a></h3>
-        <div class="meta-line">
-          <span class="tag">{{ p.category }}</span>
-          {% if p.certified %}<span class="tag ok">产地已认证</span>{% endif %}
-        </div>
-        <div class="price">￥{{ '%.2f'|format(p.price) }} <small>/ {{ p.unit }}</small></div>
-        <div class="muted card-line" style="font-size:13px;">{{ p.spec or p.origin }} · 已售 {{ p.sales_count }}</div>
-        <div class="card-actions">
-          <a class="btn btn-sm btn-ghost" href="/shop/{{ p.product_id }}">查看详情</a>
-          <a class="btn btn-sm" href="/shop/{{ p.product_id }}">立即购买</a>
-        </div>
+      <h3><a href="/shop/{{ p.product_id }}">{{ p.name }}</a></h3>
+      <div class="meta-line">
+        <span class="tag">{{ p.category }}</span>
+        {% if p.certified %}<span class="tag ok">产地已认证</span>{% endif %}
       </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p class="empty">还没有上架商品。农户登录后可上架已采收批次的商品。</p>
-    {% endif %}
-  </section>
-
-  {% if certified %}
-  <section class="card">
-    <div class="section-head">
-      <h2>认证产地 · 销量优先</h2>
-      <a class="more" href="/shop?certified_only=1">更多 &gt;</a>
-    </div>
-    <div class="grid">
-      {% for p in certified %}
-      <div class="product-card">
-        <a class="cover-link" href="/shop/{{ p.product_id }}">
-          {% if p.image_url %}<img class="cover" src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
-          {% else %}<div class="thumb">{{ p.category[:1] }}</div>{% endif %}
-        </a>
-        <h3><a href="/shop/{{ p.product_id }}">{{ p.name }}</a></h3>
-        <div class="meta-line"><span class="tag ok">产地已认证</span><span class="muted">已售 {{ p.sales_count }}</span></div>
-        <div class="price">￥{{ '%.2f'|format(p.price) }} <small>/ {{ p.unit }}</small></div>
+      <div class="price">￥{{ '%.2f'|format(p.price) }} <small>/ {{ p.unit }}</small></div>
+      <div class="muted" style="font-size:13px;">{{ p.spec or p.origin }} · 已售 {{ p.sales_count }}</div>
+      <div class="card-actions">
+        <a class="btn btn-sm btn-ghost" href="/shop/{{ p.product_id }}">查看详情</a>
+        <a class="btn btn-sm" href="/shop/{{ p.product_id }}">立即购买</a>
       </div>
-      {% endfor %}
     </div>
-  </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">还没有上架商品。商家登录后可上架已采收批次的商品。</p>
   {% endif %}
+</section>
 
-  <section class="card">
-    <h2>平台能力</h2>
-    <div class="grid">
-      <div class="product-card">
-        <h3>溯源链域</h3>
-        <p class="muted" style="font-size:13px;margin:0;">批次建档、环节上链、赋码、扫码查询与完整性校验（UC-01～UC-05）。</p>
-        <a class="btn btn-sm btn-ghost" href="/trace/PC-20251101-DEMO-ITM0001">打开溯源档案</a>
-      </div>
-      <div class="product-card">
-        <h3>品类与交易域</h3>
-        <p class="muted" style="font-size:13px;margin:0;">七大品类目录、检索筛选、加购下单、支付发货与评价（UC-06～UC-10）。</p>
-        <a class="btn btn-sm btn-ghost" href="/shop">逛逛商品</a>
-      </div>
-      <div class="product-card">
-        <h3>用户与运营域</h3>
-        <p class="muted" style="font-size:13px;margin:0;">登录鉴权、产地认证、经营看板、异常预警与品类维护（UC-11～UC-15）。</p>
-        <a class="btn btn-sm btn-ghost" href="/console">运营控制台</a>
-      </div>
+{% if certified %}
+<section class="card">
+  <div class="section-head">
+    <h2>认证产地 · 销量优先</h2>
+    <a class="more" href="/shop?certified_only=1">更多 &gt;</a>
+  </div>
+  <div class="grid">
+    {% for p in certified %}
+    <div class="product-card p-card">
+      <a class="cover-link" href="/shop/{{ p.product_id }}">
+        {% if p.image_url %}<img class="cover" src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" />
+        {% else %}<div class="thumb">{{ p.category[:1] }}</div>{% endif %}
+      </a>
+      <h3><a href="/shop/{{ p.product_id }}">{{ p.name }}</a></h3>
+      <div class="meta-line"><span class="tag ok">产地已认证</span><span class="muted">已售 {{ p.sales_count }}</span></div>
+      <div class="price">￥{{ '%.2f'|format(p.price) }} <small>/ {{ p.unit }}</small></div>
     </div>
-  </section>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
-  <section class="card">
-    <h2>演示账号</h2>
-    <p class="muted">口令统一为 <code>Passw0rd!</code>，执行 <code>python scripts/seed.py</code> 后可用。</p>
-    <div class="chips">
-      <span class="chip">农户<code>farmer01</code></span>
-      <span class="chip">平台运营<code>operator01</code></span>
-      <span class="chip">监管<code>regulator01</code></span>
-      <span class="chip">消费者<code>consumer01</code></span>
+<section class="card">
+  <h2>平台能力</h2>
+  <div class="grid">
+    <div class="product-card">
+      <h3>溯源链域</h3>
+      <p class="muted" style="font-size:13px;margin:0;">批次建档、环节上链、赋码、扫码查询与完整性校验（UC-01～UC-05）。</p>
+      <a class="btn btn-sm btn-ghost" href="/trace/PC-20251101-DEMO-ITM0001">打开溯源档案</a>
     </div>
-  </section>
+    <div class="product-card">
+      <h3>品类与交易域</h3>
+      <p class="muted" style="font-size:13px;margin:0;">七大品类目录、检索筛选、加购下单、支付发货与评价（UC-06～UC-10）。</p>
+      <a class="btn btn-sm btn-ghost" href="/shop">逛逛商品</a>
+    </div>
+    <div class="product-card">
+      <h3>用户与运营域</h3>
+      <p class="muted" style="font-size:13px;margin:0;">登录鉴权、产地认证、经营看板、异常预警与品类维护（UC-11～UC-15）。</p>
+      <a class="btn btn-sm btn-ghost" href="/console">管理后台</a>
+    </div>
+  </div>
+</section>
 {% endblock %}
 
 {% block footer %}
   <span>高级软件工程课程项目 · 溯源链域 / 品类域 / 交易域 / 用户与运营域</span>
+  <span>演示账号口令统一 Passw0rd! · 详见登录页</span>
 {% endblock %}

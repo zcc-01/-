@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api", tags=["用户与运营域"])
 def submit_cert(
     payload: CertSubmit,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     return ok(CertService.submit(db, user, payload))
 
@@ -38,7 +38,7 @@ def list_certs(
     page_no: int = Query(default=1, ge=1, alias="page"),
     size: int = Query(default=settings.default_page_size, ge=1, le=settings.max_page_size),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     data = CertService.list_apps(db, user, status=status, page_no=page_no, size=size)
     return page(data["items"], data["total"], data["page"], data["size"])
@@ -48,7 +48,7 @@ def list_certs(
 def get_cert(
     app_id: str,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(CertService.detail(db, user, app_id))
 
@@ -68,7 +68,7 @@ def review_cert(
 def sweep_expiring(
     days: int = Query(default=30, ge=1, le=365),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     created = CertService.sweep_expiring(db, days=days)
     return ok({"created": created}, message=f"已生成 {created} 张续期提醒")
@@ -78,7 +78,7 @@ def sweep_expiring(
 @router.get("/dashboard", summary="经营数据看板（UC-13，农户看自己/运营看全平台）")
 def dashboard(
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER, Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.MERCHANT, Role.ADMIN)),
 ):
     return ok(DashboardService.summary(db, user))
 
@@ -92,7 +92,7 @@ def list_alerts(
     page_no: int = Query(default=1, ge=1, alias="page"),
     size: int = Query(default=settings.default_page_size, ge=1, le=settings.max_page_size),
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     data = AlertService.list(
         db,
@@ -108,7 +108,7 @@ def list_alerts(
 @router.get("/alerts/stats", summary="预警统计（按类型与状态）")
 def alert_stats(
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.OPERATOR, Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     return ok(AlertService.stats(db))
 
@@ -131,7 +131,7 @@ def handle_alert(
 def trace_back(
     code_value: str,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     return ok(RegulatorService.trace_back(db, code_value))
 
@@ -141,7 +141,7 @@ def dispose(
     code_value: str,
     payload: RegulatorAction,
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.REGULATOR)),
+    user: User = Depends(require_roles(Role.ADMIN)),
 ):
     return ok(
         RegulatorService.dispose(db, user, code_value, payload.action, payload.note),
@@ -153,7 +153,7 @@ def dispose(
 @router.get("/farms/mine", summary="我的农场（UC-11 入驻后查询）")
 def my_farms(
     db: Session = Depends(get_session),
-    user: User = Depends(require_roles(Role.FARMER)),
+    user: User = Depends(require_roles(Role.MERCHANT)),
 ):
     from app.common.models import Farm
 

@@ -1,34 +1,103 @@
 {% extends "base.html" %}
 
 {% block title %}登录 · {{ app_name }}{% endblock %}
-{% block subtitle %}登录{% endblock %}
+{% block body_class %}auth-body{% endblock %}
 
 {% block content %}
-  <section class="card" style="max-width:420px;margin:24px auto;">
-    <h2>登录</h2>
-    <p class="muted">演示口令统一为 <code>Passw0rd!</code></p>
-
-    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
-
-    <form method="post" action="/login">
-      <input type="hidden" name="next" value="{{ next_url }}" />
-      <div class="form-row">
-        <label for="username">账号</label>
-        <input id="username" name="username" value="{{ username or '' }}" autocomplete="username" required />
-      </div>
-      <div class="form-row">
-        <label for="password">口令</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
-      </div>
-      <button class="btn" type="submit">登录</button>
-    </form>
-
-    <h3 style="margin-top:22px;font-size:15px;">演示账号</h3>
-    <div class="chips">
-      <span class="chip">农户<code>farmer01</code></span>
-      <span class="chip">运营<code>operator01</code></span>
-      <span class="chip">监管<code>regulator01</code></span>
-      <span class="chip">消费者<code>consumer01</code></span>
+<div class="auth-page">
+  <section class="auth-visual">
+    <img src="/static/img/banners/hero-vegetables.jpg" alt="当季产地新鲜农产品" />
+    <div class="auth-card">
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true">禾</span>
+        <span class="brand-text">
+          <span class="brand-name">禾鲜集</span>
+          <span class="brand-sub">PREMIUM SELECTION</span>
+        </span>
+      </span>
+      <h1>天然至臻 · 鲜活相连</h1>
+      <p>源自原产地的时序馈赠。我们坚持产地直发与严格品控，让每一份新鲜都看得见来路。</p>
+      <ul class="auth-points">
+        <li>生态产地直供，批次可查</li>
+        <li>全程哈希链存证，扫码即验</li>
+        <li>时令优选，顺应自然的健康主张</li>
+      </ul>
     </div>
   </section>
+
+  <section class="auth-panel">
+    <div class="auth-form">
+      <h2>欢迎登录</h2>
+      <p class="lead">开启您的农产品溯源之旅</p>
+
+      {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+      <div class="role-tabs" role="tablist" aria-label="选择身份">
+        <button class="role-tab on" type="button" role="tab" data-role="consumer" onclick="pickRole('consumer')">
+          <b>消费者</b><span>逛商城 · 查溯源</span>
+        </button>
+        <button class="role-tab" type="button" role="tab" data-role="merchant" onclick="pickRole('merchant')">
+          <b>商家</b><span>建档 · 上架</span>
+        </button>
+        <button class="role-tab" type="button" role="tab" data-role="admin" onclick="pickRole('admin')">
+          <b>管理员</b><span>审核 · 监管</span>
+        </button>
+      </div>
+
+      <form method="post" action="/login" id="loginForm">
+        <input type="hidden" name="next" value="{{ next_url }}" />
+        <div class="form-row">
+          <input id="username" name="username" placeholder="请输入用户名" value="{{ username or '' }}"
+                 autocomplete="username" required />
+        </div>
+        <div class="form-row">
+          <input id="password" name="password" type="password" placeholder="请输入口令"
+                 autocomplete="current-password" required />
+        </div>
+        <button class="btn btn-block" type="submit">安全登录</button>
+      </form>
+
+      <div class="quick-accounts on" id="quickBox">
+        <div class="quick-tip">快速体验账号（口令统一 Passw0rd!，点击即登录）</div>
+        <div class="quick-btns" id="quickBtns"></div>
+      </div>
+
+      <p class="auth-foot">还没有账户？演示环境请直接使用上方体验账号</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var ACCOUNTS = {
+    consumer: [{ u: 'consumer01', n: '消费者 · 李小明' }],
+    merchant: [{ u: 'merchant01', n: '商家 · 张建国' }],
+    admin: [
+      { u: 'admin01', n: '管理员 · 平台运营' },
+      { u: 'admin02', n: '管理员 · 监管' }
+    ]
+  };
+
+  function pickRole(role) {
+    document.querySelectorAll('.role-tab').forEach(function (el) {
+      el.classList.toggle('on', el.dataset.role === role);
+    });
+    var box = document.getElementById('quickBtns');
+    box.innerHTML = '';
+    (ACCOUNTS[role] || []).forEach(function (acc) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = acc.n;
+      b.onclick = function () {
+        document.getElementById('username').value = acc.u;
+        document.getElementById('password').value = 'Passw0rd!';
+        document.getElementById('loginForm').submit();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  pickRole('consumer');
+</script>
 {% endblock %}

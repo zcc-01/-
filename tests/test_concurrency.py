@@ -16,7 +16,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 import app.models_registry  # noqa: F401
-from app.common.models import Farm, User
+from app.common.models import Farm, Role, User
 from app.core.security import hash_password
 from app.db.base import Base
 from app.trace.chain import HashChain
@@ -40,10 +40,10 @@ def file_db(tmp_path):
 
     db = Session()
     farmer = User(
-        username="farmer01",
+        username="merchant01",
         password_hash=hash_password("Passw0rd!"),
         display_name="张建国",
-        role="farmer",
+        role=Role.MERCHANT,
     )
     db.add(farmer)
     db.flush()

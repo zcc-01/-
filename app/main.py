@@ -46,7 +46,7 @@ async def lifespan(_: FastAPI):
     init_db()
     try:
         if seed_if_empty():
-            logger.info("已写入演示种子数据（farmer01 / operator01 / consumer01，口令 Passw0rd!）")
+            logger.info("已写入演示种子数据（merchant01 / admin01 / consumer01，口令 Passw0rd!）")
         # 品类与商品数据是「缺什么补什么」，老库升级后也会自动补齐水果、蔬菜等品类
         session = SessionLocal()
         try:

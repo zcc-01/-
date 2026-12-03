@@ -65,7 +65,7 @@ def require_permission(permission: str) -> Callable[..., User]:
 
 
 def require_roles(*roles: str) -> Callable[..., User]:
-    """角色守卫工厂：require_roles(Role.FARMER) → 依赖函数。"""
+    """角色守卫工厂：require_roles(Role.MERCHANT) → 依赖函数。"""
 
     def _guard(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:

@@ -1,5 +1,5 @@
 {#
-  统一页面骨架。
+  统一页面骨架（单行顶栏 + 右侧用户区）。
 
   用法（子模板只需三行）：
     extends "base.html"
@@ -9,8 +9,8 @@
   可覆盖的 block：
     title       —— head 里的标题，默认 app_name
     head_extra  —— 追加 head 内的标签（额外 CSS / meta）
-    subtitle    —— 二级菜单右侧的说明文字
-    nav         —— 顶部主菜单（默认给三个业务域入口）
+    subtitle    —— 导航右侧的说明文字
+    nav         —— 顶部主菜单（默认给四个业务入口）
     alert       —— 主体上方的告警条（如断链提示）
     content     —— 页面主体，必填
     footer      —— 页脚内容
@@ -30,32 +30,52 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <header class="topbar">
-  <div class="wrap">
-    <div class="topbar-main">
-      <a class="brand-lg" href="/">{{ app_name }}</a>
-      <div class="topbar-links">
-        <a href="/shop">客服留言</a>
-        {% if nav_user %}
-        <span class="nav-user">{{ nav_user.display_name or nav_user.username }}</span>
-        <a href="/logout">退出</a>
-        {% else %}
-        <a href="/login">登录 / 注册</a>
-        {% endif %}
-      </div>
-    </div>
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">禾</span>
+      <span class="brand-text">
+        <span class="brand-name">禾鲜集</span>
+        <span class="brand-sub">产地直供 · 一物一码</span>
+      </span>
+    </a>
 
-    <nav class="topbar-menu">
+    <button class="nav-toggle" type="button" aria-label="展开菜单" aria-expanded="false"
+            onclick="document.body.classList.toggle('nav-open');this.setAttribute('aria-expanded', document.body.classList.contains('nav-open'))">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="nav-main">
       {% block nav %}
       {% set path = request.url.path if request else '/' %}
       <a href="/" class="{% if path == '/' %}active{% endif %}">首页</a>
-      <a href="/shop" class="{% if path.startswith('/shop') %}active{% endif %}">商品信息</a>
-      <a href="/cart" class="{% if path.startswith('/cart') %}active{% endif %}">购物车</a>
-      <a href="/orders" class="{% if path.startswith('/orders') %}active{% endif %}">我的订单</a>
-      <a href="/console" class="{% if path.startswith('/console') %}active{% endif %}">运营控制台</a>
-      <a href="/docs" class="{% if path.startswith('/docs') %}active{% endif %}">开放接口</a>
+      <a href="/shop" class="{% if path.startswith('/shop') %}active{% endif %}">商品中心</a>
+      <a href="/shop?in_stock=1&amp;sort=sales" class="{% if path.startswith('/shop') and request.query_params.get('in_stock') %}active{% endif %}">当季优选</a>
+      <a href="/trace" class="{% if path.startswith('/trace') %}active{% endif %}">溯源查询</a>
+      <a href="/console" class="{% if path.startswith('/console') %}active{% endif %}">管理后台</a>
       {% endblock %}
-      <span class="muted" style="margin-left:auto;font-size:13px;">{% block subtitle %}产地直供 · 一物一码{% endblock %}</span>
+      <span class="nav-note">{% block subtitle %}从田间到餐桌 · 一物一码{% endblock %}</span>
     </nav>
+
+    <div class="nav-tools">
+      <form class="nav-search" action="/shop" method="get" role="search">
+        <input type="search" name="keyword" placeholder="搜品种、产地" aria-label="搜索商品" />
+      </form>
+      <a class="icon-btn" href="/cart" title="购物车" aria-label="购物车">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.55L21 8H6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+        </svg>
+      </a>
+      {% if nav_user %}
+      <div class="nav-user">
+        <span class="avatar">{{ (nav_user.display_name or nav_user.username)[:1] }}</span>
+        <span class="nav-user-name">{{ nav_user.display_name or nav_user.username }}</span>
+        <a class="nav-logout" href="/logout">退出</a>
+      </div>
+      {% else %}
+      <a class="btn btn-line btn-sm" href="/login">登录 / 注册</a>
+      {% endif %}
+    </div>
   </div>
 </header>
 
