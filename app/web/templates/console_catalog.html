@@ -163,7 +163,9 @@
               {% for c in categories %}
               <tr class="cat-row">
                 <td>
-                  <span class="{{ 'cat-l2' if c.level == 2 else 'cat-l1' }}">{{ c.icon }} {{ c.name }}</span>
+                  {# 用 depth 缩进而不是写死两级：分类树最多 MAX_LEVEL 级，缩进要跟着层级走 #}
+                  <span class="{{ 'cat-l1' if c.depth == 1 else 'cat-l2' }}"
+                        {% if c.depth > 1 %}style="padding-left:{{ (c.depth - 1) * 14 }}px"{% endif %}>{{ c.icon }} {{ c.name }}</span>
                 </td>
                 <td><code>{{ c.code }}</code></td>
                 <td>{{ c.parent_name or '—' }}</td>

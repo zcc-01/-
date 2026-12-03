@@ -9,10 +9,11 @@ import logging
 import secrets
 import time
 from contextlib import asynccontextmanager
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -32,7 +33,7 @@ from app.trace.models import Stage
 from app.trace.router import router as trace_router
 from app.trace.service import TraceService
 from app.trade.router import router as trade_router
-from app.web.context import WEB_DIR, render
+from app.web.context import WEB_DIR, render, user_from_cookie
 from app.web.router import router as web_router
 
 logging.basicConfig(
@@ -148,8 +149,21 @@ def health() -> dict:
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def index(request: Request, db: Session = Depends(get_session)):
-    """统一入口：首页承担「推荐 + 分类导航」，商品取自交易域，分类取自品类域。"""
+    """站点根路径：按登录态分流。
+
+    未登录 → 303 跳登录页（带 next=/，登录后回到首页）；
+    已登录 → 渲染系统首页。
+
+    为什么不在根路径直接渲染首页：本系统的首页包含「已购/推荐/溯源建档」等
+    与账号绑定的信息，匿名访问会渲染成半空状态，容易被误认为登录失效。
+    公开浏览仍然保留在 /shop（商品中心），不做拦截。
+    """
     from app.trade.service import ProductService
+
+    user = user_from_cookie(request, db)
+    if user is None:
+        return RedirectResponse(f"/login?{urlencode({'next': '/'})}", status_code=303)
+    request.state.web_user = user
 
     recommended = ProductService.list_products(db, recommended_only=True, sort="sales", size=8)
     latest = ProductService.list_products(db, sort="new", size=8)

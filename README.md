@@ -6,7 +6,7 @@
 ![Python](https://img.shields.io/badge/Python-3.11-3774AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
-![Tests](https://img.shields.io/badge/tests-106%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-115%20passed-brightgreen)
 
 ## 项目简介
 
@@ -47,7 +47,7 @@
 | 支付幂等 | 应用层先查成功流水 + 部分唯一索引兜底，重复点击不产生第二条（BR-04） |
 | 跨域预警 | 断链扫码、环节时间倒挂自动开预警单，`dedup_key` 保证不刷屏 |
 | 扫码日志 | 匿名可扫码，日志写入失败降级不阻断查询（UC-04 异常流程 6a） |
-| 品类目录 | 两级分类树（水果/蔬菜/粮油/茶叶/坚果/干货/禽蛋），父类筛选自动覆盖子类，停用父类级联停用子类 |
+| 品类目录 | 分类树（默认 3 级：大类/细分/品种，`MAX_LEVEL` 可调），父类筛选递归覆盖全部后代，停用父类级联停用后代 |
 | 商品信息 | 规格、等级、产地、保质期、储存、标签、配图结构化落库，列表/详情/后台共用同一份数据 |
 | 一键复现 | devcontainer + `scripts/bootstrap.sh`，克隆后一条命令启动 |
 
@@ -104,7 +104,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python scripts/seed.py        # 建表 + 种子数据（幂等，可重复执行）
 python -m uvicorn app.main:app --reload
-pytest -q                     # 106 个测试
+pytest -q                     # 115 个测试
 ```
 
 ```bat
@@ -164,9 +164,9 @@ python -m uvicorn app.main:app --reload
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| GET | `/api/categories` | 公开 | 两级分类树（`flat=true` 返回扁平列表） |
+| GET | `/api/categories` | 公开 | 分类树（`flat=true` 返回带 `depth` 的扁平列表） |
 | GET | `/api/categories/{id}` | 公开 | 分类详情 |
-| POST | `/api/categories` | 管理员 | 新建分类（编码唯一、最多两级） |
+| POST | `/api/categories` | 管理员 | 新建分类（编码唯一、最多 `MAX_LEVEL` 级） |
 | PATCH | `/api/categories/{id}` | 管理员 | 改名/换上级/排序/启停 |
 | POST | `/api/categories/{id}/toggle` | 管理员 | 启停（停用父类级联停用子类） |
 | DELETE | `/api/categories/{id}` | 管理员 | 删除（有子类或商品时拒绝） |
@@ -206,17 +206,20 @@ python -m uvicorn app.main:app --reload
 
 | 路径 | 说明 |
 |---|---|
-| `/` | 首页：横幅 + 品类导航 + 当季推荐 + 认证产地 + 平台能力入口 |
-| `/shop` · `/shop/{id}` | 商品检索（关键词/产地/价格区间/二级分类/排序）与详情（规格属性表/同类推荐/评价） |
+| `/` | **未登录 303 跳登录页**；已登录渲染首页（横幅 + 品类导航 + 当季推荐 + 认证产地） |
+| `/shop` · `/shop/{id}` | 公开浏览：商品检索（关键词/产地/价格区间/分类/排序）与详情（规格属性表/金色溯源卡/同类推荐/评价） |
 | `/console/catalog` | 品类与商品维护：分类增删改启停 + 商品行内改价改库存/上下架 |
 | `/console/products/{id}/edit` | 商品编辑：分类、规格、产地、保质期、配图、标签、推荐位 |
 | `/cart` · `/orders` | 购物车结算、订单列表与支付/取消/收货/评价 |
-| `/console` | 运营控制台：看板 + 商品管理 + 订单管理 + 认证审核 + 异常预警 |
+| `/console` | 管理员控制台：看板 + 商品管理 + 订单管理 + 认证审核 + 异常预警 |
 | `/trace` | 溯源查询入口：溯源码搜索 + 示例码 + 三步说明（金褐主题） |
-| `/trace/{code}` | 扫码落地页（时间轴 + 链校验 + 断链告警） |
+| `/trace/{code}` | 溯源档案页：金色档案头 + 时间轴 + 链校验结论 + 断链告警 |
 | `/login` · `/logout` | 页面登录（HttpOnly Cookie 承载同一 JWT） |
 
 完整入参/出参与调用示例见 [`docs/接口文档.md`](docs/接口文档.md)。
+
+界面截图见 [`docs/screenshots/`](docs/screenshots/)（首页 / 商品中心 / 详情 / 后台 / 溯源入口 / 溯源档案 / 登录），
+配图来源与替代说明见 [`docs/配图清单.md`](docs/配图清单.md)，课程汇报口径见 [`docs/提交说明.md`](docs/提交说明.md)。
 
 ## 哈希链设计要点
 
@@ -268,14 +271,14 @@ python -m uvicorn app.main:app --reload
 │   └── 测试说明.md
 ├── sql/schema_mysql.sql    # 生产 DDL + 只追加权限示例
 ├── scripts/                # bootstrap / seed / smoke / make_assets（配图生成）
-└── tests/                  # 106 个用例：链路、并发、交易、运营、品类、RBAC、页面
+└── tests/                  # 115 个用例：链路、并发、交易、运营、品类、RBAC、页面、配图
 ```
 
 ## 测试与质量
 
 ```bash
 ruff check .            # 静态检查
-pytest -q               # 106 passed
+pytest -q               # 115 passed
 bash scripts/smoke.sh   # 对已启动服务跑一遍端到端流程
 ```
 
@@ -286,7 +289,7 @@ bash scripts/smoke.sh   # 对已启动服务跑一遍端到端流程
 - 业务规则：重复建档 409、越权 403、状态机禁止回退、赋码幂等与上限、作废码 410；
 - 交易域：超卖拦截、支付幂等与重试上限、取消释放库存、评价前置条件、结批批次不可售；
 - 运营域：BR-07 单份在途、BR-08 结论不可改、报告过期驳回、看板口径、断链/倒挂自动预警、监管回溯留痕；
-- 品类：两级分类约束、同级重名拦截、停用级联、删除守卫、父类筛选覆盖子类、标签/产地检索、维护字段与配图白名单；
+- 品类：层级约束与超深拒绝、子树移动重算层级、同级重名拦截、停用级联、删除守卫、父类筛选递归覆盖后代、标签/产地检索、维护字段与配图白名单；
 - RBAC：16 个权限点的最小权限、权限点跨角色复用、越权消息可定位；
 - 页面：扫码页渲染、断链告警条、码不存在 404、控制台按角色收敛数据。
 

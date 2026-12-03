@@ -12,47 +12,65 @@
 {% endblock %}
 
 {% block content %}
-  <section class="card hero">
-    <div class="hero-main">
-      <h1>{{ data.batch.crop_name }}</h1>
-      <p class="muted">批次号 {{ data.batch.batch_no }} · 地块 {{ data.batch.plot_no }}</p>
-      <p class="farm">
-        {{ data.farm.province }}{{ data.farm.city }} · {{ data.farm.farm_name }}
-        {% if data.farm.cert_status == 'approved' %}
-          <span class="badge ok">产地已认证</span>
-        {% else %}
-          <span class="badge">认证审核中</span>
-        {% endif %}
-      </p>
-    </div>
-    <div class="evidence">
-      <div class="evidence-row">
-        <span class="label">溯源码</span>
-        <code>{{ data.code_value }}</code>
-      </div>
-      <div class="evidence-row">
-        <span class="label">码类型</span>
-        <span>{{ '单品码' if data.code_type == 'item' else '批次码' }}</span>
-      </div>
-      <div class="evidence-row">
-        <span class="label">链校验</span>
-        {% if data.chain.ok %}
-          <span class="badge ok">完整 · {{ data.chain.total }} 条</span>
-        {% else %}
-          <span class="badge bad">异常 · 第 {{ data.chain.broken_at }} 条</span>
-        {% endif %}
-      </div>
-      <div class="evidence-row">
-        <span class="label">采收日期</span>
-        <span>{{ data.batch.harvest_date }}</span>
+  <section class="trace-head {% if not data.chain.ok %}is-bad{% endif %}">
+    <div class="trace-head-main">
+      <span class="trace-seal" aria-hidden="true">溯</span>
+      <div class="trace-head-copy">
+        <p class="trace-kicker">TRACE ARCHIVE · 一物一码</p>
+        <h1>{{ data.batch.crop_name }}</h1>
+        <p class="trace-sub">批次 {{ data.batch.batch_no }} · 地块 {{ data.batch.plot_no }}</p>
+        <p class="trace-farm">
+          {{ data.farm.province }}{{ data.farm.city }} · {{ data.farm.farm_name }}
+          {% if data.farm.cert_status == 'approved' %}
+            <span class="badge ok">产地已认证</span>
+          {% else %}
+            <span class="badge">认证审核中</span>
+          {% endif %}
+        </p>
       </div>
     </div>
+
+    <dl class="trace-facts">
+      <div class="trace-fact">
+        <dt>溯源码</dt>
+        <dd><code>{{ data.code_value }}</code></dd>
+      </div>
+      <div class="trace-fact">
+        <dt>码类型</dt>
+        <dd>{{ '单品码' if data.code_type == 'item' else '批次码' }}</dd>
+      </div>
+      <div class="trace-fact">
+        <dt>链校验</dt>
+        <dd>
+          {% if data.chain.ok %}
+            <span class="badge ok">完整 · {{ data.chain.total }} 条</span>
+          {% else %}
+            <span class="badge bad">异常 · 第 {{ data.chain.broken_at }} 条</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="trace-fact">
+        <dt>采收日期</dt>
+        <dd>{{ data.batch.harvest_date }}</dd>
+      </div>
+    </dl>
+
+    <p class="trace-stamp">
+      {% if data.chain.ok %}
+        ✓ 全链复算通过，{{ data.chain.total }} 条记录首尾衔接一致
+      {% else %}
+        ! 第 {{ data.chain.broken_at }} 条与后续记录失配，已提交平台复核
+      {% endif %}
+    </p>
   </section>
 
   <p class="note">{{ data.scope_note }}</p>
 
-  <section class="card">
-    <h2>生产履历</h2>
+  <section class="card trace-timeline">
+    <div class="section-head">
+      <h2>生产履历</h2>
+      <span class="muted" style="font-size:12.5px;">共 {{ data.events|length }} 个环节</span>
+    </div>
     <ol class="timeline">
       {% for e in data.events %}
       <li>
@@ -78,7 +96,7 @@
     </ol>
   </section>
 
-  <section class="card explain">
+  <section class="card trace-explain">
     <h2>这份履历为什么可信</h2>
     <p>每条记录都保存了前一条记录的摘要，并用 SHA-256 重新计算本条摘要。任何一条记录被改动，
       它与后续记录的链接就会失配，校验可以精确定位到第几条——这就是上面的「链校验」结论的来源。</p>

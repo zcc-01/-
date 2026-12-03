@@ -96,14 +96,21 @@ echo    Home page      : http://127.0.0.1:%PORT%/
 echo    Scan page      : http://127.0.0.1:%PORT%/trace/PC-20251101-DEMO-ITM0001
 echo    API docs       : http://127.0.0.1:%PORT%/docs
 echo.
-echo    Demo account   : farmer01 / Passw0rd!
+echo    Demo accounts  : Passw0rd!
+echo      merchant01   商家（农户侧）
+echo      admin01      管理员（运营侧，进后台用这个）
+echo      admin02      管理员（监管侧）
+echo      consumer01   消费者
 echo.
 echo    Press Ctrl+C to stop the server.
 echo  --------------------------------------------------------
 echo.
 
-REM open browser after a short delay, using ping as a portable sleep
-start "" /b cmd /c "ping -n 5 127.0.0.1 >nul 2>&1 & start http://127.0.0.1:%PORT%/trace/PC-20251101-DEMO-ITM0001"
+REM open the ROOT path, not the scan page: root redirects to /login when
+REM anonymous and to the home page when logged in. Opening the scan page here
+REM used to make every launch land on a trace result, which looked like the
+REM site had no login entry at all.
+start "" /b cmd /c "ping -n 5 127.0.0.1 >nul 2>&1 & start http://127.0.0.1:%PORT%/"
 
 "%PY%" -m uvicorn app.main:app --host 127.0.0.1 --port %PORT% --reload
 

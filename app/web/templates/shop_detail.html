@@ -82,10 +82,13 @@
 
   {% if p.trace_code %}
   <section class="card">
-    <h2>追溯这份产品</h2>
-    <p class="muted">下方码值可直接打开扫码溯源页，查看完整生产履历与链校验结论。</p>
-    <p><a class="btn" href="/trace/{{ p.trace_code }}">查看溯源档案</a></p>
-    <p class="muted">示例码：<code>{{ p.trace_code }}</code></p>
+    <div class="trace-cta">
+      <div>
+        <h3>追溯这份产品</h3>
+        <p>溯源码 <code>{{ p.trace_code }}</code> · 从种植到销售逐条留痕，可校验整条哈希链</p>
+      </div>
+      <a class="btn-gold-line" href="/trace/{{ p.trace_code }}">查看溯源档案 →</a>
+    </div>
   </section>
   {% endif %}
 

@@ -32,3 +32,39 @@ def test_nav_trace_link_is_not_broken(client):
     body = client.get("/shop").text
     assert 'href="/trace"' in body
     assert client.get("/trace").status_code == 200
+
+
+# ------------------------------------------------------------------ 根路径分流
+def test_root_redirects_anonymous_to_login(client):
+    """未登录访问根路径必须 303 到登录页，并带上 next=/ 以便登录后回首页。"""
+    resp = client.get("/", follow_redirects=False)
+    assert resp.status_code == 303
+    assert resp.headers["location"].startswith("/login")
+    assert "next=%2F" in resp.headers["location"]
+
+
+def test_root_renders_home_when_logged_in(client, seed):
+    """已登录访问根路径渲染系统首页，而不是再跳一次登录。"""
+    from app.core.security import create_access_token
+
+    token = create_access_token(
+        user_id=seed.farmer.user_id, username=seed.farmer.username, role=seed.farmer.role
+    )
+    client.cookies.set("access_token", token)
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "home-hero" in resp.text
+    assert "登录 / 注册" not in resp.text
+
+
+def test_login_page_returns_logged_in_user_to_next(client, seed):
+    """已登录再访问 /login?next=/ 应直接回首页，而不是停在登录表单。"""
+    from app.core.security import create_access_token
+
+    token = create_access_token(
+        user_id=seed.farmer.user_id, username=seed.farmer.username, role=seed.farmer.role
+    )
+    client.cookies.set("access_token", token)
+    resp = client.get("/login?next=/", follow_redirects=False)
+    assert resp.status_code == 303
+    assert resp.headers["location"] == "/"

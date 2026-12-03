@@ -868,13 +868,16 @@ a:hover { text-decoration: underline; }
 .nav-toggle span { display: block; height: 1.8px; background: var(--text); border-radius: 2px; }
 
 /* ---------- 首页两栏 Hero ---------- */
+/* 注意：这些规则必须挂在 .home-hero 下。早先写成裸 .hero-main，
+   扫码页（scan.html）复用了同名 class，结果被套上绝对定位图片层与深色遮罩，
+   标题被裁成一块空渐变——改样式时请勿再放开作用域。 */
 .home-hero { display: grid; grid-template-columns: minmax(0, 1fr) 326px; gap: 16px; margin-bottom: 20px; }
-.hero-main {
+.home-hero .hero-main {
   position: relative; border-radius: 18px; overflow: hidden; min-height: 338px;
   display: flex; align-items: flex-end; box-shadow: var(--shadow-2);
 }
-.hero-main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero-main::after {
+.home-hero .hero-main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-hero .hero-main::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(100deg, rgba(14, 34, 22, .80) 6%, rgba(14, 34, 22, .36) 52%, rgba(14, 34, 22, .04) 100%);
 }
@@ -1297,4 +1300,106 @@ body.auth-body main.wrap { max-width: none; padding: 0; margin: 0; }
   .trace-steps { grid-template-columns: 1fr; }
   .trace-search { flex-direction: column; }
   .btn-gold { width: 100%; }
+}
+
+/* ==================================================================
+   溯源档案页（金褐主题）
+   与溯源入口页同一套语言：暖金 = 「信任」这条线，商城仍用墨绿。
+   ================================================================== */
+.trace-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 6px 26px;
+  padding: 26px 28px 18px 32px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  border: 1px solid #efdbb6;
+  background: linear-gradient(135deg, #fffdf7 0%, #fdf3df 56%, #f8e8c9 100%);
+  box-shadow: 0 12px 30px rgba(184, 121, 27, .10);
+  overflow: hidden;
+}
+.trace-head::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(#e2bc74, #b8791b);
+}
+.trace-head::after {
+  content: ""; position: absolute; right: -76px; top: -76px;
+  width: 210px; height: 210px; border-radius: 50%;
+  border: 1px solid rgba(184, 121, 27, .16);
+  box-shadow: 0 0 0 24px rgba(184, 121, 27, .045);
+}
+.trace-head.is-bad {
+  border-color: #efd0cc;
+  background: linear-gradient(135deg, #fff9f8 0%, #fbeaea 100%);
+}
+.trace-head.is-bad::before { background: linear-gradient(#e6a9a3, var(--red)); }
+
+.trace-head-main { position: relative; z-index: 1; display: flex; gap: 16px; align-items: flex-start; }
+.trace-seal {
+  flex: none; width: 54px; height: 54px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: "Songti SC", "STSong", serif; font-size: 23px; font-weight: 700;
+  color: #fff; letter-spacing: 1px;
+  background: linear-gradient(140deg, #d9aa52, #a9701a);
+  box-shadow: 0 6px 16px rgba(169, 112, 26, .30);
+}
+.trace-kicker { margin: 0 0 5px; font-size: 10.5px; letter-spacing: 2.2px; color: #a9701a; }
+.trace-head h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: .6px; color: #3a2f1f; }
+.trace-sub { margin: 0 0 5px; font-size: 12.5px; color: #857252; }
+.trace-farm { margin: 0; font-size: 13px; color: #5d5142; }
+
+.trace-facts {
+  position: relative; z-index: 1; margin: 0;
+  padding-left: 20px; border-left: 1px dashed #e3c894;
+}
+.trace-fact { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 12.5px; }
+.trace-fact dt { color: #8a7a63; white-space: nowrap; }
+.trace-fact dd { margin: 0; text-align: right; word-break: break-all; color: #3a2f1f; }
+.trace-fact code { font-size: 11.5px; }
+
+.trace-stamp {
+  position: relative; z-index: 1; grid-column: 1 / -1;
+  margin: 14px 0 0; padding-top: 12px;
+  border-top: 1px dashed #e3c894;
+  font-size: 12.5px; color: #8a6a2f;
+}
+.trace-head.is-bad .trace-stamp { border-top-color: #f0cfcb; color: var(--red); }
+
+/* 时间轴：金线圈 + 金色环节标签 */
+.trace-timeline .dot { background: var(--amber); box-shadow: 0 0 0 2px var(--amber-soft); }
+.trace-timeline .timeline li { border-left-color: #ecd9b4; }
+.trace-timeline .timeline li:last-child { border-left-color: transparent; }
+.trace-timeline .stage {
+  color: #8a5f14; background: var(--amber-soft);
+  padding: 1px 9px; border-radius: 6px; font-size: 13px;
+}
+.trace-explain { border-left: 3px solid var(--amber); }
+
+/* 详情页：金色溯源入口卡 */
+.trace-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap; margin-top: 10px; padding: 16px 18px;
+  border-radius: 14px; border: 1px solid #efdbb6;
+  background: linear-gradient(120deg, #fffdf7, #fdf3df);
+}
+.trace-cta h3 { margin: 0 0 4px; font-size: 15px; color: #3a2f1f; }
+.trace-cta p { margin: 0; font-size: 12.5px; color: #857252; }
+.trace-cta code {
+  background: #fff; border: 1px solid #e3c894; border-radius: 6px;
+  padding: 1px 6px; font-size: 11.5px; color: #8a5f14;
+}
+.btn-gold-line {
+  flex: none; display: inline-block; padding: 9px 16px; border-radius: 10px;
+  border: 1px solid #d9aa52; background: #fff; color: #8a5f14;
+  font-size: 13.5px; font-weight: 600;
+}
+.btn-gold-line:hover { background: #fdf3df; text-decoration: none; }
+
+@media (max-width: 860px) {
+  .trace-head { grid-template-columns: 1fr; padding: 22px 20px 16px 24px; }
+  .trace-facts { padding-left: 0; border-left: none; border-top: 1px dashed #e3c894; padding-top: 10px; }
+  .trace-fact dd { text-align: left; }
+  .trace-head h1 { font-size: 21px; }
+  .trace-seal { width: 46px; height: 46px; font-size: 19px; }
 }

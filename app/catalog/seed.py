@@ -31,33 +31,18 @@ from app.trade.models import Product, ProductStatus
 # 18 件商品的配图全部为真实实拍（来源 Pexels，Pexels License：免费商用、无需署名、
 # 可修改，无水印）。本地存放，不依赖外网，clone 下来就有图，离线评审不裂图。
 # SVG 插画保留在 static/img/products/ 下作为兜底（新增商品未配图时使用）。
-PHOTO_SLUGS: frozenset[str] = frozenset(
-    {
-        "navel-orange",
-        "fuji-apple",
-        "shine-muscat",
-        "strawberry",
-        "mango",
-        "tomato",
-        "shiitake",
-        "wuchang-rice",
-        "kiwi",
-        "bok-choy",
-        "chinese-yam",
-        "free-range-eggs",
-        "millet",
-        "walnut",
-        "bamboo-shoot",
-        "green-tea",
-        "black-tea",
-    }
-)
+# 品名与图片的对应关系、哪些是「通用替代」，统一登记在 app/catalog/images.py。
 
 
-def product_image(slug: str) -> str:
-    """按是否有实拍图返回配图路径（实拍 .jpg / 插画 .svg）。"""
-    ext = "jpg" if slug in PHOTO_SLUGS else "svg"
-    return f"/static/img/products/{slug}.{ext}"
+def product_image(slug: str, category_code: str = "") -> str:
+    """按「实拍 → 插画 → 分类图 → 占位图」解析配图，缺文件不会裂图。
+
+    具体匹配与替代说明见 app/catalog/images.py 的 MATCHES。
+    """
+    from app.catalog.images import resolve
+
+    url, _kind = resolve(slug, category_code)
+    return url
 
 
 # ------------------------------------------------------------------ 默认分类树
@@ -622,36 +607,107 @@ def seed_categories(db: Session) -> int:
 
 
 # 历史商品（app/db/seed.py 写入的 5 件）按名称补分类与配图，避免老库升级后全是「未归类」
-_LEGACY_BACKFILL: list[tuple[str, str, str]] = [
-    ("临安山核桃", "nuts-walnut", "walnut"),
-    ("径山云雾茶", "tea-green", "green-tea"),
-    ("径山红茶", "tea-black", "black-tea"),
-    ("天目笋干", "dried-bamboo", "bamboo-shoot"),
+# 老库里的 5 件历史商品既没分类也没结构化信息，详情页会整列显示「—」。
+# 这里按名称关键词补一套最小可用属性（只填空值，不覆盖用户改过的内容）。
+# 顺序有意义：「山核桃礼盒」要排在「山核桃」前面，否则会被前者的规则命中。
+_LEGACY_BACKFILL: list[dict[str, Any]] = [
+    {
+        "keyword": "山核桃礼盒",
+        "code": "nuts-walnut",
+        "slug": "walnut",
+        "detail": {
+            "spec": "1kg / 盒（2×500g 独立装）",
+            "grade": "一级",
+            "origin": "浙江省杭州市临安区",
+            "shelf_life": "180 天",
+            "storage": "阴凉干燥处密封，开封后建议冷藏",
+            "tags": "礼盒装,当年新货,送礼自用",
+        },
+    },
+    {
+        "keyword": "临安山核桃",
+        "code": "nuts-walnut",
+        "slug": "walnut",
+        "detail": {
+            "spec": "500g / 袋",
+            "grade": "一级",
+            "origin": "浙江省杭州市临安区",
+            "shelf_life": "180 天",
+            "storage": "阴凉干燥处密封，避免受潮",
+            "tags": "当年新货,手工剥壳,低温烘干",
+        },
+    },
+    {
+        "keyword": "径山云雾茶",
+        "code": "tea-green",
+        "slug": "green-tea",
+        "detail": {
+            "spec": "100g / 罐",
+            "grade": "特级",
+            "origin": "浙江省杭州市余杭区径山",
+            "shelf_life": "18 个月",
+            "storage": "密封避光，冷藏保存风味更佳",
+            "tags": "明前采制,清香回甘,可溯源",
+        },
+    },
+    {
+        "keyword": "天目笋干",
+        "code": "dried-bamboo",
+        "slug": "bamboo-shoot",
+        "detail": {
+            "spec": "250g / 袋",
+            "grade": "一级",
+            "origin": "浙江省杭州市临安区天目山",
+            "shelf_life": "12 个月",
+            "storage": "干燥通风处密封，泡发后当日食用",
+            "tags": "自然晾晒,无硫熏,炖汤佳品",
+        },
+    },
+    {
+        "keyword": "径山红茶",
+        "code": "tea-black",
+        "slug": "black-tea",
+        "detail": {
+            "spec": "100g / 罐",
+            "grade": "特级",
+            "origin": "浙江省杭州市余杭区径山",
+            "shelf_life": "24 个月",
+            "storage": "密封避光，远离异味",
+            "tags": "全发酵,蜜香明显,冬季暖饮",
+        },
+    },
 ]
 
 
 def backfill_products(db: Session) -> int:
-    """给没有分类/配图/规格的老商品补默认值（幂等，不覆盖已有值）。"""
+    """给没有分类/配图/结构化信息的老商品补默认值（幂等，不覆盖已有值）。"""
     touched = 0
     categories = {c.code: c for c in db.scalars(select(Category)).all()}
     by_id = {c.category_id: c for c in categories.values()}
     for product in db.scalars(select(Product)).all():
         changed = False
+        matched = next((e for e in _LEGACY_BACKFILL if e["keyword"] in product.name), None)
+
         if product.category_id is None:
-            for keyword, code, slug in _LEGACY_BACKFILL:
-                if keyword in product.name and code in categories:
-                    product.category_id = categories[code].category_id
-                    product.category = categories[code].name
-                    if not product.image_url:
-                        product.image_url = product_image(slug)
-                    changed = True
-                    break
+            if matched and matched["code"] in categories:
+                product.category_id = categories[matched["code"]].category_id
+                product.category = categories[matched["code"]].name
+                if not product.image_url:
+                    product.image_url = product_image(matched["slug"], matched["code"])
+                changed = True
             else:
                 fallback = categories.get("other")
                 if fallback is not None and product.category in ("", "其他"):
                     product.category_id = fallback.category_id
                     product.category = fallback.name
                     changed = True
+
+        if matched:
+            for field, value in matched["detail"].items():
+                if not getattr(product, field, ""):
+                    setattr(product, field, value)
+                    changed = True
+
         if not product.image_url:
             # 有分类就借分类图，实在没有才用通用图，避免「核桃配橙子」的错配
             category = by_id.get(product.category_id or "")
@@ -707,7 +763,7 @@ def ensure_catalog(db: Session) -> dict[str, int]:
                 origin=item["origin"],
                 shelf_life=item["shelf_life"],
                 storage=item["storage"],
-                image_url=product_image(item["slug"]),
+                image_url=product_image(item["slug"], item["code"]),
                 tags=item["tags"],
                 is_recommended=1 if item["recommended"] else 0,
             )

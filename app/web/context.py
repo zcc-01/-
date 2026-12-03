@@ -8,16 +8,45 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from starlette.responses import HTMLResponse
 
 from app.core.config import settings
+from app.core.errors import Unauthenticated
+from app.core.security import decode_access_token
+
+if TYPE_CHECKING:  # 仅为类型标注，避免运行期循环导入
+    from sqlalchemy.orm import Session
+
+    from app.common.models import User
 
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
+
+COOKIE_NAME = "access_token"
+
+
+def user_from_cookie(request: Request, db: Session) -> User | None:
+    """从 HttpOnly Cookie 里的 JWT 解析当前登录用户。
+
+    放在 context 而不是 router：入口 `main.index` 与页面路由都要用它判断
+    登录态，两处各写一遍迟早会漂移（token 校验规则改一处漏一处）。
+    """
+    from app.common.models import User
+
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        return None
+    try:
+        payload = decode_access_token(token)
+    except Unauthenticated:
+        return None
+    user = db.get(User, payload.get("sub", ""))
+    return user if user is not None and user.status == "active" else None
+
 
 
 def asset_version() -> str:

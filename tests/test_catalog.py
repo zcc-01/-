@@ -1,7 +1,7 @@
 """品类域与商品目录模块测试。
 
 覆盖新增能力的硬约束：
-- 分类树最多两级，父子关系变更不能绕成环；
+- 分类树最多三级（MAX_LEVEL），父子关系变更不能绕成环、不能超深；
 - 停用父类必须级联停用子类，否则前台会出现「父类隐藏、子类还能筛到」的孤岛；
 - 分类下还有商品或子类时禁止删除（数据维护最容易踩的坑）；
 - 按一级分类筛选要能覆盖其全部子类商品；
@@ -54,23 +54,36 @@ def make_product(client, seed, db, *, name="赣南脐橙 5kg", category_id=None,
 
 
 # ------------------------------------------------------------------ 分类树
-def test_category_tree_is_two_levels(client, db, seed):
+def test_category_tree_supports_three_levels(client, db, seed):
+    """大类 → 细分 → 品种 三层可用，第四层被 MAX_LEVEL 挡住。"""
     fruit = make_category(db, "fruit", "水果")
-    citrus = make_category(db, "fruit-citrus", "柑橘类", parent=CategoryService.get(db, fruit["category_id"]))
-
+    citrus = make_category(
+        db, "fruit-citrus", "柑橘类", parent=CategoryService.get(db, fruit["category_id"])
+    )
     assert citrus["level"] == 2
-    tree = CategoryService.tree(db, include_disabled=True, on_sale_only=False)
-    assert [n["code"] for n in tree] == ["fruit"]
-    assert [c["code"] for c in tree[0]["children"]] == ["fruit-citrus"]
 
-    # 二级分类不能再挂子类
     resp = client.post(
         "/api/categories",
         json={"code": "fruit-citrus-sweet", "name": "甜橙", "parent_id": citrus["category_id"]},
         headers=seed.operator_headers,
     )
-    assert resp.status_code == 422
-    assert "两级" in resp.json()["message"]
+    assert resp.status_code == 200
+    assert resp.json()["data"]["level"] == 3
+
+    tree = CategoryService.tree(db, include_disabled=True, on_sale_only=False)
+    assert [n["code"] for n in tree] == ["fruit"]
+    assert tree[0]["children"][0]["code"] == "fruit-citrus"
+    assert tree[0]["children"][0]["children"][0]["code"] == "fruit-citrus-sweet"
+
+    # 第四层超出上限
+    deepest = resp.json()["data"]["category_id"]
+    too_deep = client.post(
+        "/api/categories",
+        json={"code": "fruit-citrus-sweet-x", "name": "超深分类", "parent_id": deepest},
+        headers=seed.operator_headers,
+    )
+    assert too_deep.status_code == 422
+    assert "级" in too_deep.json()["message"]
 
 
 def test_category_code_and_name_uniqueness(client, db, seed):
@@ -143,17 +156,52 @@ def test_category_write_requires_operator(client, db, seed):
     assert resp.status_code == 403
 
 
-def test_moving_category_with_children_is_rejected(db):
+def test_move_guards_cycle_and_max_depth(db):
+    """换上级：整棵子树可以搬，但要拦住成环与超过最大层级。"""
     fruit = make_category(db, "fruit", "水果")
     vegetable = make_category(db, "vegetable", "蔬菜")
-    parent = CategoryService.get(db, fruit["category_id"])
-    make_category(db, "fruit-citrus", "柑橘类", parent=parent)
+    fruit_node = CategoryService.get(db, fruit["category_id"])
+    citrus = make_category(db, "fruit-citrus", "柑橘类", parent=fruit_node)
+    sweet = make_category(
+        db, "fruit-citrus-sweet", "甜橙", parent=CategoryService.get(db, citrus["category_id"])
+    )
 
-    with pytest.raises(Exception) as exc:
+    # 「水果」子树已有 3 层，再挂到一级分类下会到第 4 层
+    with pytest.raises(Exception) as deep_exc:
         CategoryService.update(
             db, fruit["category_id"], CategoryUpdate(parent_id=vegetable["category_id"])
         )
-    assert "子类" in str(exc.value)
+    assert "级" in str(deep_exc.value)
+
+    # 挂到自己的后代下会成环
+    with pytest.raises(Exception) as cycle_exc:
+        CategoryService.update(
+            db, fruit["category_id"], CategoryUpdate(parent_id=sweet["category_id"])
+        )
+    assert "环" in str(cycle_exc.value)
+
+    # 末级节点搬到另一棵树，level 跟着重算
+    CategoryService.update(
+        db, sweet["category_id"], CategoryUpdate(parent_id=vegetable["category_id"])
+    )
+    db.expire_all()
+    assert CategoryService.get(db, sweet["category_id"]).level == 2
+
+
+def test_filter_by_top_category_covers_grandchildren(client, seed, db):
+    """选一级分类要能筛出第三级分类下的商品（递归展开后代）。"""
+    fruit = make_category(db, "fruit", "水果")
+    citrus = make_category(
+        db, "fruit-citrus", "柑橘类", parent=CategoryService.get(db, fruit["category_id"])
+    )
+    sweet = make_category(
+        db, "fruit-citrus-sweet", "甜橙", parent=CategoryService.get(db, citrus["category_id"])
+    )
+    make_product(client, seed, db, name="赣南脐橙", category_id=sweet["category_id"])
+
+    resp = client.get("/api/products?category=fruit")
+    assert resp.status_code == 200
+    assert resp.json()["data"]["total"] == 1
 
 
 # ------------------------------------------------------------------ 检索筛选

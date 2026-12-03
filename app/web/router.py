@@ -23,14 +23,14 @@ from app.catalog.schemas import CategoryCreate, CategoryUpdate
 from app.catalog.service import CategoryService
 from app.common.models import Farm, Role, User
 from app.core.deps import get_session
-from app.core.errors import BizError, Unauthenticated
-from app.core.security import decode_access_token, verify_password
+from app.core.errors import BizError
+from app.core.security import verify_password
 from app.ops.schemas import CertReview
 from app.ops.service import AlertService, CertService, DashboardService
 from app.trade.models import OrderStatus, Product
 from app.trade.schemas import CartAdd, OrderCreate, ProductUpdate, ReviewCreate
 from app.trade.service import CartService, OrderService, ProductService, ReviewService
-from app.web.context import WEB_DIR, ns, render
+from app.web.context import WEB_DIR, ns, render, user_from_cookie
 
 router = APIRouter(tags=["页面"], include_in_schema=False)
 
@@ -39,15 +39,8 @@ COOKIE_NAME = "access_token"
 
 # ------------------------------------------------------------------ 页面鉴权
 def _user_from_cookie(request: Request, db: Session) -> User | None:
-    token = request.cookies.get(COOKIE_NAME)
-    if not token:
-        return None
-    try:
-        payload = decode_access_token(token)
-    except Unauthenticated:
-        return None
-    user = db.get(User, payload.get("sub", ""))
-    return user if user is not None and user.status == "active" else None
+    """沿用 context 里的实现，保留本地别名方便阅读（历史上叫这个名字）。"""
+    return user_from_cookie(request, db)
 
 
 def _require_user(request: Request, db: Session) -> User | RedirectResponse:
