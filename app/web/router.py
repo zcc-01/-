@@ -9,12 +9,13 @@
 
 from __future__ import annotations
 
-from urllib.parse import urlencode
+from pathlib import Path
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.catalog.models import Category
@@ -29,7 +30,7 @@ from app.ops.service import AlertService, CertService, DashboardService
 from app.trade.models import OrderStatus, Product
 from app.trade.schemas import CartAdd, OrderCreate, ProductUpdate, ReviewCreate
 from app.trade.service import CartService, OrderService, ProductService, ReviewService
-from app.web.context import ns, render
+from app.web.context import WEB_DIR, ns, render
 
 router = APIRouter(tags=["页面"], include_in_schema=False)
 
@@ -59,6 +60,33 @@ def _require_user(request: Request, db: Session) -> User | RedirectResponse:
         return RedirectResponse(f"/login?{urlencode({'next': target})}", status_code=303)
     request.state.web_user = user
     return user
+
+
+def _image_picker() -> list[dict[str, str]]:
+    """商品配图候选：扫描 static/img/products，同一 slug 优先用实拍 jpg。
+
+    早先模板里是手写的 slug 列表且写死 .svg 后缀；18 件商品换成实拍图后
+    那批链接就不再指向实际使用的文件。改成扫目录后不会再有「选了一张等于没选」
+    的情况，新增图片也不用回来改模板。
+    """
+    folder = WEB_DIR / "static" / "img" / "products"
+    rank = {".svg": 1, ".jpg": 2, ".jpeg": 2, ".png": 2, ".webp": 2}
+    best: dict[str, str] = {}
+    try:
+        files = sorted(folder.iterdir())
+    except OSError:  # 目录缺失时退化为空列表，页面仍可手工填 URL
+        return []
+    for item in files:
+        suffix = item.suffix.lower()
+        if suffix not in rank or not item.is_file():
+            continue
+        current = best.get(item.stem)
+        if current is None or rank[suffix] > rank[Path(current).suffix.lower()]:
+            best[item.stem] = item.name
+    return [
+        {"url": f"/static/img/products/{name}", "label": stem}
+        for stem, name in sorted(best.items())
+    ]
 
 
 def _go(path: str, flash: str = "", error: str = "") -> RedirectResponse:
@@ -135,6 +163,51 @@ def logout():
     resp = RedirectResponse("/shop", status_code=303)
     resp.delete_cookie(COOKIE_NAME, path="/")
     return resp
+
+
+# ------------------------------------------------------------------ 溯源入口 UC-04
+@router.get("/trace")
+def trace_entry(request: Request, code: str = "", db: Session = Depends(get_session)):
+    """溯源查询入口页。
+
+    顶栏的「溯源查询」原来直接指向 `/trace`，但项目只注册了 `/trace/{code}`，
+    于是裸访问 `/trace` 会落到 FastAPI 的 404 JSON——导航里那条链接一直是坏的。
+    这里补一个入口页：不带码时给搜索框与示例码，带码时 303 跳到结果页，
+    顺便承接视频参考里「金色溯源 banner + 搜索框」的视觉。
+    """
+    code = (code or "").strip()
+    if code:
+        # quote(safe="") 防止带空格或斜杠的码破坏路径
+        return RedirectResponse(f"/trace/{quote(code, safe='')}", status_code=303)
+
+    from app.trace.models import Batch, TraceCode
+
+    rows = db.execute(
+        select(TraceCode.code_value, Batch.crop_name, Batch.batch_no)
+        .join(Batch, TraceCode.batch_id == Batch.batch_id)
+        # 单品码与箱码都能查，演示数据里多数批次只发了箱码，不能只取 item
+        # 压测与冒烟用例会往库里写「冒烟测试茶」这类批次，别拿到首页当示例
+        .where(~Batch.crop_name.like("%测试%"))
+        .order_by(Batch.created_at.desc())
+        .limit(20)
+    ).all()
+    # 同一作物只留一个，避免四个按钮全是同一种果
+    samples: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for value, crop, batch_no in rows:
+        if crop in seen:
+            continue
+        seen.add(crop)
+        samples.append({"code": value, "crop": crop, "batch_no": batch_no})
+        if len(samples) == 4:
+            break
+
+    scans = db.execute(select(func.count()).select_from(TraceCode)).scalar_one()
+    return render(
+        request,
+        "trace_query.html",
+        {"samples": samples, "code_total": scans, "keyword": code},
+    )
 
 
 # ------------------------------------------------------------------ 商品 UC-06/07
@@ -741,6 +814,7 @@ def console_product_edit(
         {
             "p": ProductService.detail(db, product_id),
             "categories": CategoryService.flat(db),
+            "image_picker": _image_picker(),
             **_flash(request),
         },
     )

@@ -6,7 +6,7 @@
 ![Python](https://img.shields.io/badge/Python-3.11-3774AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
-![Tests](https://img.shields.io/badge/tests-102%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-106%20passed-brightgreen)
 
 ## 项目简介
 
@@ -104,7 +104,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python scripts/seed.py        # 建表 + 种子数据（幂等，可重复执行）
 python -m uvicorn app.main:app --reload
-pytest -q                     # 102 个测试
+pytest -q                     # 106 个测试
 ```
 
 ```bat
@@ -144,20 +144,20 @@ python -m uvicorn app.main:app --reload
 |---|---|---|---|
 | POST | `/api/auth/login` | 公开 | 口令登录，签发 JWT |
 | POST | `/api/auth/dev-login` | 公开（仅 DEV_MODE） | 演示免密登录 |
-| POST | `/api/batches` | 农户 | 创建生产批次（UC-01） |
-| GET | `/api/batches` | 农户/运营/监管 | 批次列表（农户只见本人产地） |
+| POST | `/api/batches` | 商家 | 创建生产批次（UC-01） |
+| GET | `/api/batches` | 商家/管理员 | 批次列表（商家只见本人产地） |
 | GET | `/api/batches/{id}` | 同上 | 批次详情 + 环节 + 码数量 |
-| PATCH | `/api/batches/{id}/status` | 农户 | 状态单向流转 |
-| POST | `/api/batches/{id}/events` | 农户 | 录入溯源环节（UC-02） |
-| GET | `/api/batches/{id}/events` | 农户/运营/监管 | 环节记录 |
-| POST | `/api/batches/{id}/codes` | 农户 | 生成溯源码（UC-03，≤5000） |
-| GET | `/api/batches/{id}/codes` | 农户/运营 | 码列表 |
-| GET | `/api/batches/{id}/qrcodes.zip` | 农户/运营 | 二维码压缩包 + manifest.csv |
-| POST | `/api/codes/{code}/revoke` | 农户 | 作废溯源码 |
+| PATCH | `/api/batches/{id}/status` | 商家 | 状态单向流转 |
+| POST | `/api/batches/{id}/events` | 商家 | 录入溯源环节（UC-02） |
+| GET | `/api/batches/{id}/events` | 商家/管理员 | 环节记录 |
+| POST | `/api/batches/{id}/codes` | 商家 | 生成溯源码（UC-03，≤5000） |
+| GET | `/api/batches/{id}/codes` | 商家/管理员 | 码列表 |
+| GET | `/api/batches/{id}/qrcodes.zip` | 商家/管理员 | 二维码压缩包 + manifest.csv |
+| POST | `/api/codes/{code}/revoke` | 商家 | 作废溯源码 |
 | GET | `/api/trace/{code}` | 公开 | 扫码溯源（UC-04） |
 | GET | `/trace/{code}` | 公开 | 扫码落地页（时间轴 + 断链告警） |
-| GET | `/api/batches/{id}/verify` | 运营/监管 | 链完整性校验（UC-05） |
-| GET | `/api/batches/{id}/scans` | 运营/监管 | 扫码日志 |
+| GET | `/api/batches/{id}/verify` | 管理员 | 链完整性校验（UC-05） |
+| GET | `/api/batches/{id}/scans` | 管理员 | 扫码日志 |
 | GET | `/api/health` | 公开 | 健康检查 |
 
 品类域（商品目录）：
@@ -166,17 +166,17 @@ python -m uvicorn app.main:app --reload
 |---|---|---|---|
 | GET | `/api/categories` | 公开 | 两级分类树（`flat=true` 返回扁平列表） |
 | GET | `/api/categories/{id}` | 公开 | 分类详情 |
-| POST | `/api/categories` | 运营 | 新建分类（编码唯一、最多两级） |
-| PATCH | `/api/categories/{id}` | 运营 | 改名/换上级/排序/启停 |
-| POST | `/api/categories/{id}/toggle` | 运营 | 启停（停用父类级联停用子类） |
-| DELETE | `/api/categories/{id}` | 运营 | 删除（有子类或商品时拒绝） |
+| POST | `/api/categories` | 管理员 | 新建分类（编码唯一、最多两级） |
+| PATCH | `/api/categories/{id}` | 管理员 | 改名/换上级/排序/启停 |
+| POST | `/api/categories/{id}/toggle` | 管理员 | 启停（停用父类级联停用子类） |
+| DELETE | `/api/categories/{id}` | 管理员 | 删除（有子类或商品时拒绝） |
 
 交易域（UC-06～UC-10）：
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| POST | `/api/products` | 农户/运营 | 商品上架（校验批次已采收） |
-| PATCH | `/api/products/{id}` | 农户/运营 | 改价/改库存/上下架 |
+| POST | `/api/products` | 商家/管理员 | 商品上架（校验批次已采收） |
+| PATCH | `/api/products/{id}` | 商家/管理员 | 改价/改库存/上下架 |
 | GET | `/api/products` | 公开 | 检索筛选（关键词/分类 code/价格/产地/认证/有货/推荐/排序/分页） |
 | GET | `/api/products/{id}` | 公开 | 商品详情（规格参数 + 溯源信息 + 同类推荐 + 评价） |
 | GET | `/api/cart` · POST · PATCH · DELETE | 登录 | 购物车增删改查 |
@@ -184,23 +184,23 @@ python -m uvicorn app.main:app --reload
 | GET | `/api/orders` · `/api/orders/{id}` | 登录 | 订单列表/详情 |
 | POST | `/api/orders/{id}/pay` | 本人 | 支付（幂等，失败可重试 3 次） |
 | POST | `/api/orders/{id}/cancel` | 本人/运营 | 取消并释放库存（BR-06） |
-| POST | `/api/orders/{id}/ship` · `/receive` | 农户/运营 · 本人 | 发货 / 确认收货 |
+| POST | `/api/orders/{id}/ship` · `/receive` | 商家/管理员 · 本人 | 发货 / 确认收货 |
 | POST | `/api/orders/{id}/reviews` | 本人 | 评价（仅收货后，UC-10） |
 
 用户与运营域（UC-11～UC-15）：
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| POST | `/api/certs` | 农户 | 提交产地认证（材料不全存草稿） |
-| GET | `/api/certs` · `/api/certs/{id}` | 农户/运营 | 申请列表与详情（含审核轨迹） |
-| POST | `/api/certs/{id}/review` | 运营 | 审核（结论不可修改 BR-08） |
-| POST | `/api/certs/sweep-expiring` | 运营 | 认证临期提醒（BR-09） |
-| GET | `/api/dashboard` | 农户/运营/监管 | 经营看板（农户本场 / 运营全平台） |
-| GET | `/api/alerts` · `/api/alerts/stats` | 运营/监管 | 预警单列表与统计 |
-| POST | `/api/alerts/{id}/handle` | 运营 | 处置预警单 |
-| GET | `/api/regulator/trace/{code}` | 监管 | 监管回溯（链路 + 预警 + 交易上下文） |
-| POST | `/api/regulator/trace/{code}/dispose` | 监管 | 处置动作留痕 |
-| GET | `/api/farms/mine` | 农户 | 我的产地 |
+| POST | `/api/certs` | 商家 | 提交产地认证（材料不全存草稿） |
+| GET | `/api/certs` · `/api/certs/{id}` | 商家/管理员 | 申请列表与详情（含审核轨迹） |
+| POST | `/api/certs/{id}/review` | 管理员 | 审核（结论不可修改 BR-08） |
+| POST | `/api/certs/sweep-expiring` | 管理员 | 认证临期提醒（BR-09） |
+| GET | `/api/dashboard` | 商家/管理员 | 经营看板（商家本场 / 管理员全平台） |
+| GET | `/api/alerts` · `/api/alerts/stats` | 管理员 | 预警单列表与统计 |
+| POST | `/api/alerts/{id}/handle` | 管理员 | 处置预警单 |
+| GET | `/api/regulator/trace/{code}` | 管理员 | 监管回溯（链路 + 预警 + 交易上下文） |
+| POST | `/api/regulator/trace/{code}/dispose` | 管理员 | 处置动作留痕 |
+| GET | `/api/farms/mine` | 商家 | 我的产地 |
 
 页面入口（服务端渲染，与 API 共用 service 层）：
 
@@ -212,6 +212,7 @@ python -m uvicorn app.main:app --reload
 | `/console/products/{id}/edit` | 商品编辑：分类、规格、产地、保质期、配图、标签、推荐位 |
 | `/cart` · `/orders` | 购物车结算、订单列表与支付/取消/收货/评价 |
 | `/console` | 运营控制台：看板 + 商品管理 + 订单管理 + 认证审核 + 异常预警 |
+| `/trace` | 溯源查询入口：溯源码搜索 + 示例码 + 三步说明（金褐主题） |
 | `/trace/{code}` | 扫码落地页（时间轴 + 链校验 + 断链告警） |
 | `/login` · `/logout` | 页面登录（HttpOnly Cookie 承载同一 JWT） |
 
@@ -267,14 +268,14 @@ python -m uvicorn app.main:app --reload
 │   └── 测试说明.md
 ├── sql/schema_mysql.sql    # 生产 DDL + 只追加权限示例
 ├── scripts/                # bootstrap / seed / smoke / make_assets（配图生成）
-└── tests/                  # 102 个用例：链路、并发、交易、运营、品类、RBAC、页面
+└── tests/                  # 106 个用例：链路、并发、交易、运营、品类、RBAC、页面
 ```
 
 ## 测试与质量
 
 ```bash
 ruff check .            # 静态检查
-pytest -q               # 102 passed
+pytest -q               # 106 passed
 bash scripts/smoke.sh   # 对已启动服务跑一遍端到端流程
 ```
 

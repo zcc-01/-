@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}溯源查询 · {{ app_name }}{% endblock %}
+{% block body_class %}wide{% endblock %}
+
+{% block content %}
+<section class="trace-hero">
+  <div class="trace-hero-inner">
+    <span class="trace-eyebrow">一物一码 · 全链路可验证</span>
+    <h1>全程溯源 · 安心之选</h1>
+    <p class="trace-lead">
+      输入包装上的溯源码，查看这批农产品从种植、加工、质检到物流的完整记录，
+      每条环节都带哈希指纹，任何一条被改动都会立刻暴露。
+    </p>
+
+    <form class="trace-search" action="/trace" method="get" role="search">
+      <input type="search" name="code" value="{{ keyword }}"
+             placeholder="请输入溯源码，如 {{ samples[0].code if samples else 'PC-20251101-DEMO-ITM0001' }}"
+             aria-label="溯源码" autocomplete="off" />
+      <button class="btn btn-gold" type="submit">立即查询</button>
+    </form>
+
+    {% if samples %}
+    <div class="trace-samples">
+      <span class="trace-samples-label">手边没有包装？试试这些：</span>
+      {% for s in samples %}
+      <a class="chip-link" href="/trace/{{ s.code }}" title="批次 {{ s.batch_no }}">{{ s.crop }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="trace-steps">
+  <article class="step-card">
+    <span class="step-no">01</span>
+    <h3>找到溯源码</h3>
+    <p>包装标签或箱体贴有二维码，下方印着 <code>PC-</code> 开头的溯源码；也可以直接用手机扫码。</p>
+  </article>
+  <article class="step-card">
+    <span class="step-no">02</span>
+    <h3>系统校验哈希链</h3>
+    <p>每个环节记录都带前一条的哈希指纹，服务端逐条复算，断链会立刻在页面顶部告警。</p>
+  </article>
+  <article class="step-card">
+    <span class="step-no">03</span>
+    <h3>看到完整生产历程</h3>
+    <p>生产、加工、质检、物流、销售五个环节的时间、地点、责任人与检测结论按时间轴展开。</p>
+  </article>
+</section>
+
+<section class="card trace-why">
+  <div class="trace-why-head">
+    <h2>为什么这里的信息可以信</h2>
+    <span class="badge">已收录 {{ code_total }} 个溯源码</span>
+  </div>
+  <ul class="trace-why-list">
+    <li><strong>写入即固化</strong> —— 环节记录落库时计算 SHA-256 指纹，后续追加只能接在链尾，不能回改。</li>
+    <li><strong>校验可复现</strong> —— 任何人访问都能触发一次全链复算，结论只有「完整」与「断链」两种。</li>
+    <li><strong>责任可追溯</strong> —— 每条记录都带记录人，异常批次可一键提交平台复核。</li>
+  </ul>
+  <p class="muted trace-note">
+    提示：扫码信息仅供参考，检测结论以出具机构报告为准。
+  </p>
+</section>
+{% endblock %}

@@ -96,12 +96,12 @@
 
             <div class="form-row" style="grid-column:1 / -1;">
               <label for="image_url">商品配图</label>
-              <input id="image_url" name="image_url" value="{{ p.image_url }}" placeholder="/static/img/products/xxx.svg 或 https://" maxlength="200"
+              <input id="image_url" name="image_url" value="{{ p.image_url }}" placeholder="/static/img/products/xxx.jpg 或 https://" maxlength="200"
                      oninput="var v=this.value.trim();document.getElementById('preview').src=v || '/static/img/products/other.svg';" />
               <div class="img-picker">
-                {% for slug in ['navel-orange','fuji-apple','shine-muscat','strawberry','mango','kiwi','tomato','bok-choy','chinese-yam','wuchang-rice','millet','free-range-eggs','shiitake','walnut','bamboo-shoot','green-tea','black-tea'] %}
-                <img src="/static/img/products/{{ slug }}.svg" alt="{{ slug }}" title="使用{{ slug }}"
-                     onclick="document.getElementById('image_url').value='/static/img/products/{{ slug }}.svg';document.getElementById('preview').src=this.src;" />
+                {% for img in image_picker %}
+                <img src="{{ img.url }}" alt="{{ img.label }}" title="使用 {{ img.label }}" loading="lazy"
+                     onclick="document.getElementById('image_url').value='{{ img.url }}';document.getElementById('preview').src=this.src;" />
                 {% endfor %}
               </div>
             </div>

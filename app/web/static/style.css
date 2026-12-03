@@ -1206,3 +1206,95 @@ body.auth-body main.wrap { max-width: none; padding: 0; margin: 0; }
 @media (max-width: 640px) {
   .section-head h2 .sub { display: none; }
 }
+
+/* ==================================================================
+   溯源查询入口页（金褐主题）
+   与商城的墨绿区分开：溯源是「信任」这条线，用暖金表达。
+   ================================================================== */
+.trace-hero {
+  position: relative;
+  margin: 18px 0 22px;
+  padding: 52px 40px 44px;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 12% 0%, #f6e2bd 0%, rgba(246, 226, 189, 0) 58%),
+    linear-gradient(135deg, #3c2a15 0%, #6b4a22 46%, #9c7228 100%);
+  color: #fdf7ea;
+  box-shadow: var(--shadow-2, 0 18px 40px rgba(60, 42, 21, .18));
+}
+.trace-hero::after {
+  content: "";
+  position: absolute; right: -60px; bottom: -80px;
+  width: 280px; height: 280px; border-radius: 50%;
+  border: 1px solid rgba(253, 247, 234, .22);
+  box-shadow: 0 0 0 26px rgba(253, 247, 234, .06), 0 0 0 56px rgba(253, 247, 234, .04);
+}
+.trace-hero-inner { position: relative; z-index: 1; max-width: 640px; }
+.trace-eyebrow {
+  display: inline-block; font-size: 11.5px; letter-spacing: 2.4px;
+  text-transform: uppercase; color: #f0d7a4; margin-bottom: 12px;
+}
+.trace-hero h1 {
+  margin: 0 0 10px; font-size: 32px; line-height: 1.25;
+  letter-spacing: 1px; color: #fffaef;
+}
+.trace-lead { margin: 0 0 22px; font-size: 14px; line-height: 1.8; color: rgba(253, 247, 234, .82); }
+
+.trace-search { display: flex; gap: 10px; max-width: 560px; }
+.trace-search input {
+  flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 16px;
+  border: 1px solid rgba(253, 247, 234, .34); border-radius: 10px;
+  background: rgba(255, 255, 255, .12); color: #fffaef; font-size: 14px;
+  outline: none;
+}
+.trace-search input::placeholder { color: rgba(253, 247, 234, .55); }
+.trace-search input:focus { border-color: #f0d7a4; background: rgba(255, 255, 255, .18); }
+.btn-gold {
+  flex: none; height: 46px; padding: 0 22px; border: 0; border-radius: 10px;
+  background: linear-gradient(135deg, #f0cf8a, #dcae54); color: #3c2a15;
+  font-size: 14.5px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+  transition: transform .15s ease, filter .15s ease;
+}
+.btn-gold:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+.trace-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.trace-samples-label { font-size: 12.5px; color: rgba(253, 247, 234, .72); }
+.trace-samples .chip-link {
+  background: rgba(255, 255, 255, .14); border-color: rgba(253, 247, 234, .28);
+  color: #fffaef;
+}
+.trace-samples .chip-link:hover { background: rgba(255, 255, 255, .24); color: #fffaef; }
+
+.trace-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px;
+}
+.step-card {
+  position: relative; padding: 22px 20px 18px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: var(--shadow-1, 0 2px 10px rgba(31, 42, 36, .04));
+}
+.step-card .step-no {
+  display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  color: var(--amber); background: var(--amber-soft);
+  padding: 2px 9px; border-radius: 6px; margin-bottom: 10px;
+}
+.step-card h3 { margin: 0 0 6px; font-size: 15.5px; }
+.step-card p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--muted); }
+.step-card code { font-size: 12px; background: #f2f4f1; padding: 1px 4px; border-radius: 4px; }
+
+.trace-why-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.trace-why-head h2 { margin: 0; font-size: 18px; }
+.trace-why-list { margin: 0; padding-left: 18px; }
+.trace-why-list li { margin-bottom: 8px; font-size: 13.5px; line-height: 1.8; color: var(--muted); }
+.trace-why-list strong { color: var(--text); }
+.trace-note { margin: 14px 0 0; font-size: 12.5px; }
+
+@media (max-width: 860px) {
+  .trace-hero { padding: 40px 24px 34px; }
+  .trace-hero h1 { font-size: 26px; }
+  .trace-steps { grid-template-columns: 1fr; }
+  .trace-search { flex-direction: column; }
+  .btn-gold { width: 100%; }
+}

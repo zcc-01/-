@@ -19,6 +19,21 @@ from app.core.config import settings
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
+
+def asset_version() -> str:
+    """静态资源版本号：取 style.css 的 mtime，用于击穿浏览器缓存。
+
+    为什么需要：改了 CSS 但模板里的 href 没变，浏览器会继续用本地缓存，
+    于是页面呈现的是「旧样式」——典型症状就是顶栏竖排堆叠、内容被挤成窄条。
+    把 mtime 拼进查询串后，文件一改 URL 就变，缓存自然失效，
+    不需要让用户手动 Ctrl+F5。
+    """
+    try:
+        return str(int((WEB_DIR / "static" / "style.css").stat().st_mtime))
+    except OSError:  # 文件缺失时退化为不带版本号，页面仍可渲染
+        return "0"
+
+
 # 顶栏导航：三个业务域的统一入口，顺序即用户动线
 NAV_ITEMS: list[dict[str, str]] = [
     {"href": "/shop", "label": "产地直供"},
@@ -55,6 +70,7 @@ def render(
         "app_name": settings.app_name,
         "nav_items": NAV_ITEMS,
         "nav_user": getattr(request.state, "web_user", None),
+        "asset_v": asset_version(),
     }
     if context:
         ctx.update(context)

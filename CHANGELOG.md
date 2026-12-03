@@ -6,10 +6,20 @@
 
 ## v0.3.1 · 2026-12-03
 
-修复 GitHub Codespaces 里打不开站点的问题（浏览器报 **HTTP ERROR 401**）。
+修复「改了样式但页面没变」与「顶栏溯源查询点进去 404」两个可见问题，并补齐 Codespaces 打不开的配置。
 
 ### 修复
 
+- **静态资源缓存击穿**：`base.html` 的样式表引用改为 `/static/style.css?v={{ asset_v }}`，
+  `asset_v` 取文件 mtime。此前改完 CSS 但 URL 不变，浏览器继续用旧缓存，
+  表现就是顶栏竖排堆叠、内容被挤成窄条——必须手动 Ctrl+F5 才正常。
+- **`/trace` 路由缺失**：顶栏「溯源查询」指向 `/trace`，但项目只注册了
+  `/trace/{code}`，裸访问会落到 FastAPI 的 404 JSON。新增溯源查询入口页
+  `trace_query.html`（金褐主题 hero + 溯源码搜索 + 示例码 + 三步说明），
+  带 `?code=` 时 303 跳转到结果页。
+- **后台配图选择器失效**：`console_product_edit.html` 里手写 slug 列表且写死 `.svg`，
+  18 件商品换实拍图后选中的是未被使用的旧文件。改为服务端扫目录
+  （`_image_picker()`，同名优先 jpg），新增图片无需再改模板。
 - `.devcontainer/devcontainer.json`：为转发端口 `8000` 补上 `"visibility": "public"`。
   Codespaces 默认按 Private 处理转发端口，直接用浏览器访问
   `https://<codespace>-8000.app.github.dev` 会因缺少鉴权 Cookie 返回 401。
@@ -21,10 +31,26 @@
 - `scripts/dev.sh`：Codespaces 专用启动脚本，只做「建库 → 起服务」，
   固定 `--host 0.0.0.0`（监听 127.0.0.1 时端口转发同样不可用），
   端口已占用时给出提示而非抛栈。
-- README 增加「Codespaces 常见问题」表：401 / 502 / 端口列表为空 / 账号不匹配四种现象与处理方式。
+- `docs/提交说明.md`：按课程任务汇报口径整理的交付说明（改动范围、数据与接口一致性、验证结果）。
+- README 增加「Codespaces 常见问题」表：401 / 502 / 端口列表为空 / 账号不匹配四种现象与处理方式；
+  接口权限列统一改为 `商家 / 管理员 / 消费者` 三角色。
+
+### 文案一致性
+
+- `docs/接口文档.md` 新增「角色」对照表，权限标注改为 `商家 / 管理员`；
+  `docs/农产品品类与商品模块.md`、`docs/测试说明.md`、`docs/issues-清单.md`、
+  `docs/分支整合说明.md`、`docs/数据库设计.md`、`docs/设计说明.md` 同步收敛，
+  不再出现与代码不符的四角色表述。
 
 > 注意：`devcontainer.json` 的 `portsAttributes` 只在**容器创建或 Rebuild** 时生效。
 > 已经开着的 codespace 需在端口面板里手动把 8000 设为 Public，或 Rebuild Container。
+
+### 验证
+
+- `pytest` **106 passed**（新增 `tests/test_web_pages.py` 4 条：入口页可达、带码 303 跳转、
+  样式表带版本号、顶栏溯源链接不悬空）
+- `ruff check app tests scripts` → **All checks passed**
+- 6 个页面抽出的 58 条站内链接全部 200 / 303，模板引用的静态资源逐个核对存在
 
 ---
 
