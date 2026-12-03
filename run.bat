@@ -5,12 +5,23 @@ setlocal
 REM ============================================================
 REM  Agri Trace - one click launcher for Windows
 REM  Double click this file. No need to open a terminal.
+REM
+REM  IMPORTANT: keep this file with CRLF line endings and ASCII only.
+REM  Windows batch parsing is unreliable with LF-only files, and one
+REM  bad line makes the window close before reaching "pause", which
+REM  looks like "double click does nothing".
+REM
+REM  If anything fails, read run.log next to this file.
 REM ============================================================
 
 cd /d "%~dp0"
 
 set "PORT=8000"
 set "PY="
+set "LOG=%~dp0run.log"
+
+echo [%DATE% %TIME%] launcher start > "%LOG%"
+echo   dir=%CD% >> "%LOG%"
 
 REM --- 1. locate a real python interpreter --------------------
 REM Priority: bundled runtime > py launcher > python on PATH
@@ -35,12 +46,12 @@ if not defined PY (
     echo  Please install Python 3.11+ from https://www.python.org/downloads/
     echo  Remember to tick "Add python.exe to PATH" during installation.
     echo.
-    echo  If Python is installed but still not found, try running this
-    echo  script from the WorkBuddy terminal instead.
-    echo.
+    echo  [ERROR] Python not found >> "%LOG%"
     pause
     exit /b 1
 )
+
+echo   python=%PY% >> "%LOG%"
 
 echo.
 echo  ============================================
@@ -52,8 +63,29 @@ echo  Project: %CD%
 echo.
 
 "%PY%" -c "import sys;print('  Version:', sys.version.split()[0])"
+if errorlevel 1 (
+    echo.
+    echo  [ERROR] That interpreter cannot run. Fix PATH or the bundled copy.
+    echo.
+    echo  [ERROR] interpreter failed to run >> "%LOG%"
+    pause
+    exit /b 1
+)
 
-REM --- 2. ensure dependencies --------------------------------
+REM --- 2. port already in use? -------------------------------
+REM If the port is taken, do not start a second server: just open it.
+"%PY%" -c "import socket;s=socket.socket();s.settimeout(0.5);raise SystemExit(0 if s.connect_ex(('127.0.0.1',%PORT%))==0 else 1)"
+if not errorlevel 1 (
+    echo  [WARN] Port %PORT% is already in use - a server is probably running.
+    echo         Opening it directly instead of starting another one.
+    echo.
+    echo   port %PORT% busy, open existing >> "%LOG%"
+    start "" "http://127.0.0.1:%PORT%/"
+    timeout /t 3 >nul
+    exit /b 0
+)
+
+REM --- 3. ensure dependencies --------------------------------
 "%PY%" -c "import fastapi, uvicorn, sqlalchemy, jwt, qrcode, jinja2" >nul 2>&1
 if errorlevel 1 (
     echo.
@@ -62,9 +94,10 @@ if errorlevel 1 (
     if errorlevel 1 (
         echo.
         echo  [ERROR] Dependency installation failed. Check your network.
-        echo          You can retry with a mirror:
+        echo          Retry with a mirror:
         echo          pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
         echo.
+        echo  [ERROR] pip install failed >> "%LOG%"
         pause
         exit /b 1
     )
@@ -73,7 +106,7 @@ if errorlevel 1 (
     echo  [1/3] Dependencies already satisfied.
 )
 
-REM --- 3. seed database if missing ---------------------------
+REM --- 4. seed database if missing ---------------------------
 if not exist "data\app.db" (
     echo  [2/3] Creating database with demo data...
     "%PY%" scripts\seed.py
@@ -81,6 +114,7 @@ if not exist "data\app.db" (
         echo.
         echo  [ERROR] Database initialization failed. See messages above.
         echo.
+        echo  [ERROR] seed failed >> "%LOG%"
         pause
         exit /b 1
     )
@@ -88,31 +122,36 @@ if not exist "data\app.db" (
     echo  [2/3] Database already exists, keeping current data.
 )
 
-REM --- 4. start server ---------------------------------------
+REM --- 5. start server ---------------------------------------
 echo  [3/3] Starting server on http://127.0.0.1:%PORT%
 echo.
 echo  --------------------------------------------------------
-echo    Home page      : http://127.0.0.1:%PORT%/
+echo    Root path      : http://127.0.0.1:%PORT%/
+echo                     not logged in -^> login page; logged in -^> home
+echo    Shop           : http://127.0.0.1:%PORT%/shop
 echo    Scan page      : http://127.0.0.1:%PORT%/trace/PC-20251101-DEMO-ITM0001
 echo    API docs       : http://127.0.0.1:%PORT%/docs
 echo.
 echo    Demo accounts  : Passw0rd!
-echo      merchant01   商家（农户侧）
-echo      admin01      管理员（运营侧，进后台用这个）
-echo      admin02      管理员（监管侧）
-echo      consumer01   消费者
+echo      merchant01   merchant  (producer side)
+echo      admin01      admin     (platform side, use this for /console)
+echo      admin02      admin     (regulator side)
+echo      consumer01   consumer
 echo.
-echo    Press Ctrl+C to stop the server.
+echo    Press Ctrl+C to stop the server. Log: run.log
 echo  --------------------------------------------------------
 echo.
 
-REM open the ROOT path, not the scan page: root redirects to /login when
-REM anonymous and to the home page when logged in. Opening the scan page here
-REM used to make every launch land on a trace result, which looked like the
-REM site had no login entry at all.
-start "" /b cmd /c "ping -n 5 127.0.0.1 >nul 2>&1 & start http://127.0.0.1:%PORT%/"
+echo   starting uvicorn >> "%LOG%"
+
+REM Open the ROOT path (not the scan page): root redirects to /login when
+REM anonymous and to the home page when logged in.
+REM The 4s delay runs inside python so we avoid nested-quote problems with
+REM "start ... & start ...", which behave differently across shells.
+start "" /b "%PY%" -c "import time,webbrowser;time.sleep(4);webbrowser.open('http://127.0.0.1:%PORT%/')"
 
 "%PY%" -m uvicorn app.main:app --host 127.0.0.1 --port %PORT% --reload
+echo   uvicorn exited >> "%LOG%"
 
 echo.
 echo  Server stopped.

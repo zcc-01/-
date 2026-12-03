@@ -8,6 +8,12 @@
 *.md text eol=lf
 *.json text eol=lf
 
+# Windows 批处理必须检出为 CRLF。
+# cmd.exe 解析 LF-only 的 .bat 不可靠：多行 if/for 块会解析失败，
+# 窗口在到达 pause 之前就关闭，用户看到的是「双击没反应」。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
 # 二进制
 *.png binary
 *.jpg binary
