@@ -34,7 +34,7 @@ def test_generate_item_codes(client, seed, db):
 
 
 def test_generate_codes_is_idempotent(client, seed, db):
-    """重复提交不产生重复码值（报告 5.2.1 指出并修复的缺陷）。"""
+    """重复提交不产生重复码值（开发中发现并修复的缺陷）。"""
     batch = _harvested_batch(client, seed, db)
     url = f"/api/batches/{batch.batch_id}/codes"
     body = {"code_type": "item", "count": 3}

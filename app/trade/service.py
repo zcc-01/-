@@ -2,7 +2,7 @@
 
 事务边界全部在 Service 层：路由只做鉴权与参数校验，网关只负责收钱。
 所有涉及库存的写操作一律用「条件更新 + 检查 rowcount」，不做「先查再改」——
-后者在并发下必然超卖，这是报告 5.2.3 记录的人工修改点。
+后者在并发下必然超卖，这是实现时调整过的地方。
 """
 
 from __future__ import annotations
@@ -282,7 +282,7 @@ class ProductService:
         elif data.get("category") is not None:
             product.category = str(data.pop("category")).strip() or product.category
 
-        # 改价与改库存是高风险操作，单独留痕（报告表 3-6 安全要求）
+        # 改价与改库存是高风险操作，单独留痕（安全要求）
         if data.get("price_yuan") is not None:
             product.price_cents = _to_cents(data.pop("price_yuan"))
         else:

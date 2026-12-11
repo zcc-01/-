@@ -2,7 +2,7 @@
 
 - 口令：bcrypt 加盐哈希；bcrypt 不可用时退化为 PBKDF2-HMAC-SHA256（同样带盐），
   避免评审环境编译 wheel 失败导致整站起不来。
-- 令牌：HS256 JWT，默认 2 小时过期（报告 3.6 安全性需求）。
+- 令牌：HS256 JWT，默认 2 小时过期（安全性要求）。
 """
 
 from __future__ import annotations

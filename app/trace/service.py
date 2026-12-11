@@ -33,7 +33,7 @@ def _now() -> datetime:
 
 
 def mask_name(name: str) -> str:
-    """操作人脱敏：报告 3.6「手机号脱敏、评价不含身份信息」的同一口径。"""
+    """操作人脱敏：「手机号脱敏、评价不含身份信息」的同一口径。"""
     if not name:
         return "匿名"
     if len(name) == 1:
@@ -353,7 +353,7 @@ class TraceService:
             ).all()
         )
 
-        # 校验失败不阻断展示：先给已存在的记录，再提示异常（报告 5.2.2）
+        # 校验失败不阻断展示：先给已存在的记录，再提示异常（界面要求）
         try:
             chain = HashChain.verify(db, batch.batch_id)
         except Exception:  # pragma: no cover - 兜底，避免校验异常导致整页 500

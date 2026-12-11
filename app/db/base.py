@@ -21,7 +21,7 @@ class Base(DeclarativeBase):
 
 
 class TimestampMixin:
-    """所有表统一带 created_at / updated_at 审计字段（报告 4.5 约定）。"""
+    """所有表统一带 created_at / updated_at 审计字段（表结构约定）。"""
 
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC).replace(tzinfo=None))
     updated_at: Mapped[datetime] = mapped_column(

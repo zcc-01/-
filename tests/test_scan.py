@@ -76,7 +76,7 @@ def test_scan_page_renders_timeline(client, seed, db):
 
 
 def test_scan_page_shows_broken_chain_warning(client, seed, db):
-    """断链时仍展示记录，同时在页面顶部给告警条（报告 5.2.2）。"""
+    """断链时仍展示记录，同时在页面顶部给告警条（断链时的界面要求）。"""
     from sqlalchemy import text
 
     batch, code = _prepare(client, seed, db, count=1)

@@ -65,7 +65,7 @@ class Settings:
 
     # --- 溯源链 ---
     # 创世盐值：首条记录的 prev_hash = sha256(f"{GENESIS_SALT}|{batch_id}")
-    # 固定常量而非 uuid4，保证同一批次的创世基准可重现（报告 5.2.1 的人工修改点）。
+    # 固定常量而非 uuid4，保证同一批次的创世基准可重现（实现时调整过的地方）。
     genesis_salt: str = field(default_factory=lambda: os.getenv("GENESIS_SALT", "GENESIS"))
     chain_page_size: int = field(default_factory=lambda: _env_int("CHAIN_PAGE_SIZE", 500))
     chain_max_retry: int = field(default_factory=lambda: _env_int("CHAIN_MAX_RETRY", 5))

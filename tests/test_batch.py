@@ -84,7 +84,7 @@ def test_status_machine_allows_forward_transition(client, seed, db):
 
 
 def test_other_farmer_batch_is_forbidden(client, seed, db):
-    """越权访问返回 403（报告 3.6 安全性要求）。"""
+    """越权访问返回 403（安全性要求）。"""
     from app.common.models import Role, User
     from app.core.security import create_access_token, hash_password
 

@@ -184,7 +184,7 @@ def index(request: Request, db: Session = Depends(get_session)):
 
 @app.get("/trace/{code_value}", response_class=HTMLResponse, include_in_schema=False)
 def trace_page(request: Request, code_value: str, db: Session = Depends(get_session)):
-    """扫码落地页：时间轴 + 链校验结论 + 断链告警条（报告 5.2.2 的界面要求）。"""
+    """扫码落地页：时间轴 + 链校验结论 + 断链告警条（课程作业要求的界面效果）。"""
     try:
         data = TraceService.scan(
             db,

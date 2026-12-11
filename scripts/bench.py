@@ -1,4 +1,4 @@
-"""性能基准：验证报告 3.6 的性能指标（5000 条链校验 < 2s，单码查询 P95 < 500ms）。
+"""性能基准：验证作业要求的性能指标（5000 条链校验 < 2s，单码查询 P95 < 500ms）。
 
 用法：
     python scripts/bench.py [事件条数]
@@ -132,7 +132,7 @@ def main() -> None:
     print(f"扫码查询（含整链校验）：均值 {statistics.mean(samples):.1f}ms，P95 {p95:.1f}ms")
 
     budget_ok = verify_seconds < 2.0 and p95 < 500
-    print(f"是否符合报告 3.6 指标（<2s / P95 <500ms）：{'是' if budget_ok else '否'}")
+    print(f"是否符合作业目标（<2s / P95 <500ms）：{'是' if budget_ok else '否'}")
 
     if not result.ok:
         raise SystemExit("链校验未通过，基准无效")

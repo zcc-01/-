@@ -1,6 +1,6 @@
 """溯源链域数据模型（张城栋 负责，UC-01～UC-05）。
 
-与报告表 4-4 完全对齐：trace_event 只追加、不更新、不删除；
+与表结构设计完全对齐：trace_event 只追加、不更新、不删除；
 batch 表额外维护 event_count / last_event_hash，用于校验「尾部被截断」这类
 单靠逐条重算无法发现的篡改（见 app/trace/chain.py 的说明）。
 """
@@ -25,7 +25,7 @@ class BatchStatus:
 
     ALL = (DRAFT, GROWING, HARVESTED, QUALIFIED, CLOSED)
 
-    # 状态机：只允许单向流转，禁止回退（报告 5.3 的「单向流转」约束）
+    # 状态机：只允许单向流转，禁止回退（「单向流转」约束）
     TRANSITIONS: dict[str, tuple[str, ...]] = {
         DRAFT: (GROWING, HARVESTED),
         GROWING: (HARVESTED,),
@@ -36,7 +36,7 @@ class BatchStatus:
 
 
 class Stage:
-    """溯源环节：生产、加工、质检、物流、销售（报告表 4-4）。"""
+    """溯源环节：生产、加工、质检、物流、销售（表结构设计）。"""
 
     PRODUCTION = "production"
     PROCESSING = "processing"
@@ -58,7 +58,7 @@ class Stage:
 class Batch(Base, TimestampMixin):
     __tablename__ = "batch"
     __table_args__ = (
-        # 同一产地 + 地块 + 品种 + 采收日期唯一，重复建档返回 409（报告 5.2.1）
+        # 同一产地 + 地块 + 品种 + 采收日期唯一，重复建档返回 409
         UniqueConstraint("farm_id", "plot_no", "crop_name", "harvest_date", name="uq_batch_identity"),
     )
 
@@ -87,7 +87,7 @@ class TraceEvent(Base, TimestampMixin):
 
     __tablename__ = "trace_event"
     __table_args__ = (
-        # 并发写入的最终兜底：同一批次序号唯一，冲突即重试（报告 5.3.1）
+        # 并发写入的最终兜底：同一批次序号唯一，冲突即重试
         UniqueConstraint("batch_id", "seq_no", name="uq_event_seq"),
     )
 
