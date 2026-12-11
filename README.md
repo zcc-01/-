@@ -300,9 +300,9 @@ bash scripts/smoke.sh   # 对已启动服务跑一遍端到端流程
 
 | 成员 | 业务域 | 用例 | 代码目录 | 分支 |
 |---|---|---|---|---|
-| 张××（组长） | 溯源链域 + 公共基础 | UC-01～UC-05 | `app/trace`、`app/core` | `feat/trace-chain` |
-| 李×× | 交易域 | UC-06～UC-10 | `app/trade` | `feat/trade` |
-| 王×× | 用户与运营域 | UC-11～UC-15 | `app/account`、`app/ops` | `feat/identity-ops` |
+| 张城栋（组长） | 溯源链域 + 公共基础 | UC-01～UC-05 | `app/trace`、`app/core` | `feat/trace-chain` |
+| 王霖 | 交易域 | UC-06～UC-10 | `app/trade` | `feat/trade` |
+| 张鹏 | 用户与运营域 | UC-11～UC-15 | `app/account`、`app/ops` | `feat/identity-ops` |
 
 三域汇总在 `feat/integrate`；`feat/identity-ops` 的权限矩阵已并入公共基础（`app/core/rbac.py`），
 其历史被强推、与本仓库无共同祖先，故采用文件级复用而非 merge。
