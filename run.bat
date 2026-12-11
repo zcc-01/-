@@ -86,21 +86,39 @@ if not errorlevel 1 (
 )
 
 REM --- 3. ensure dependencies --------------------------------
+REM A missing package here is normal after the bundled Python runtime is
+REM upgraded (site-packages gets reset). Show progress instead of "silent
+REM install": a quiet pip looks exactly like a frozen window.
 "%PY%" -c "import fastapi, uvicorn, sqlalchemy, jwt, qrcode, jinja2" >nul 2>&1
 if errorlevel 1 (
     echo.
-    echo  [1/3] Installing dependencies, this may take a few minutes...
-    "%PY%" -m pip install -q -r requirements.txt
+    echo  [1/3] Dependencies missing. Installing now, 1-3 minutes expected.
+    echo        Download progress is printed below. Keep this window open.
+    echo   pip install via default source >> "%LOG%"
+    "%PY%" -m pip install --disable-pip-version-check --timeout 30 --retries 2 -r requirements.txt
     if errorlevel 1 (
         echo.
-        echo  [ERROR] Dependency installation failed. Check your network.
-        echo          Retry with a mirror:
-        echo          pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-        echo.
-        echo  [ERROR] pip install failed >> "%LOG%"
-        pause
-        exit /b 1
+        echo  [WARN] Default source failed or is too slow. Retrying with Aliyun mirror...
+        echo   pip install via aliyun mirror >> "%LOG%"
+        "%PY%" -m pip install --disable-pip-version-check --timeout 30 --retries 2 -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
+        if errorlevel 1 (
+            echo.
+            echo  [WARN] Aliyun mirror failed too. Last try with Tsinghua mirror...
+            echo   pip install via tsinghua mirror >> "%LOG%"
+            "%PY%" -m pip install --disable-pip-version-check --timeout 30 --retries 2 -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+            if errorlevel 1 (
+                echo.
+                echo  [ERROR] Dependency installation failed. Check your network, then run one of:
+                echo          "%PY%" -m pip install -r requirements.txt
+                echo          "%PY%" -m pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
+                echo.
+                echo  [ERROR] pip install failed >> "%LOG%"
+                pause
+                exit /b 1
+            )
+        )
     )
+    echo.
     echo  [1/3] Dependencies installed.
 ) else (
     echo  [1/3] Dependencies already satisfied.
